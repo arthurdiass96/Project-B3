@@ -172,12 +172,13 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 <div class="cards"><section><h2>Resultado líquido por ação</h2><div class="bars" id="rB"></div></section><section><h2>Lucro acumulado (ordens encerradas)</h2><div id="rL"></div></section></div>
 </div>
 <div class="pn" id="pn-ab" hidden>
-<section><h2>Posição aberta por ativo</h2>
-<p class="sub" style="margin:0 0 10px">Soma de todas as ordens em aberto, com preço médio. É o que deve bater com a carteira da corretora.</p>
 <div class="sum" id="aK"></div>
-<div class="tw"><table class="cmp"><thead><tr><th>Ativo</th><th>C/V</th><th class="n">Qtd</th><th class="n">P. médio</th><th>Venc.</th></tr></thead><tbody id="aP"></tbody></table></div></section>
-<section style="margin-top:16px"><h2>Ordens em aberto</h2><div class="tw" id="twAb"><table><thead><tr><th>Ordem</th><th>Ação</th><th>Trava</th><th>Pernas</th><th>Vencimento</th><th class="n">Dias</th><th class="n">Custo da entrada</th></tr></thead><tbody id="aT"></tbody></table></div>
+<div class="seg" id="abSeg"><button class="on" data-v="ord">Ordens em aberto</button><button data-v="pos">Posição por ativo</button></div>
+<section id="abOrd"><h2>Ordens em aberto</h2><div class="tw" id="twAb"><table><thead><tr><th>Ordem</th><th>Ação</th><th>Trava</th><th>Pernas</th><th>Vencimento</th><th class="n">Dias</th><th class="n">Custo da entrada</th></tr></thead><tbody id="aT"></tbody></table></div>
 <div class="cards-m" id="abCards"></div></section>
+<section id="abPos" hidden><h2>Posição aberta por ativo</h2>
+<p class="sub" style="margin:0 0 10px">Soma de todas as ordens em aberto, com preço médio. É o que deve bater com a carteira da corretora.</p>
+<div class="tw"><table class="cmp"><thead><tr><th>Ativo</th><th>C/V</th><th class="n">Qtd</th><th class="n">P. médio</th><th>Venc.</th></tr></thead><tbody id="aP"></tbody></table></div></section>
 </div>
 <div class="pn" id="pn-var" hidden>
 <div class="seg" id="perSeg"><button class="on" data-p="s">Semana</button><button data-p="m">Mês</button></div>
@@ -355,6 +356,7 @@ function render(){
   var sl=$('sLuc');sl.textContent=money(luc);sl.className=luc>=0?'pos':'neg';
   $('dot').className='dot';$('stTxt').textContent=STAT;
   renderRes();renderAb();renderVar();syncTsc()}
+$('abSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;$('abOrd').hidden=v!=='ord';$('abPos').hidden=v!=='pos';[].forEach.call(this.children,function(x){x.className=x===b?'on':''})};
 $('fSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;FILT=b.dataset.f;render()};
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('perSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;per=b.dataset.p;[].forEach.call(this.children,function(x){x.className=x===b?'on':''});renderVar()};
