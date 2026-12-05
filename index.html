@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Acompanhamento Profit: ordens e operações</title>
+<title>Arthur Invest</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#24407a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arthur Invest">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f5;--panel:#fff;--ink:#1b2433;--mute:#5d6b82;--line:#d7dde8;--buy:#1d5fd1;--sell:#b45309;--gain:#15803d;--loss:#c62828;--accent:#24407a;--hi:#fff6d6;
@@ -66,13 +74,63 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 .tw::-webkit-scrollbar,.tsc::-webkit-scrollbar{height:14px;width:14px}
 .tw::-webkit-scrollbar-thumb,.tsc::-webkit-scrollbar-thumb{background:var(--mute);border-radius:7px;border:3px solid var(--panel)}
 .tw::-webkit-scrollbar-track,.tsc::-webkit-scrollbar-track{background:var(--bg)}
+.cards-m{display:none}
+.oc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--panel)}
+.oh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ot{font-size:13px;margin:4px 0 8px}
+.ol{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:7px 0;font-size:14px}
+.oa{flex:1;min-width:0}.oa small{display:block;color:var(--mute);font-size:12px}
+.oq{text-align:right;white-space:nowrap}.oq small{display:block;color:var(--mute);font-size:12px}
+.bc,.bv{font-size:12px;border-radius:6px;padding:2px 7px;font-weight:600;min-width:24px;text-align:center}
+.bc{color:var(--buy);background:rgba(29,95,209,.12)}.bv{color:var(--sell);background:rgba(180,83,9,.14)}
+.of{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:8px;font-size:13px;color:var(--mute)}.of b{font-size:15px}
+.ac{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--panel)}
+.ar{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:15px}
+.am{font-size:13px;color:var(--mute);font-weight:400}
+.ab{display:flex;gap:8px;margin-top:10px}.ab button{flex:1;min-height:38px;font-size:14px}
+@media (max-width:720px){
+  #acTw{display:none!important}
+  main{padding:12px 12px 32px}
+  h1{font-size:20px}
+  .sub{font-size:14px}
+  input,select,button{font-size:16px}
+  button{min-height:42px}
+  .bar{padding:10px;gap:8px}
+  .bar .st{flex-wrap:wrap}
+  .st{gap:8px!important}
+  #stTxt{flex:1 1 calc(100% - 24px);font-size:12px}
+  .st button{margin-left:0!important;font-size:14px;padding:8px 12px;min-height:40px}
+  #bLimpar{margin-left:auto!important}
+  .lg .x{font-size:0}.lg .x::after{content:"Remover perna";font-size:14px}
+  #login label{width:100%}#login input{width:100%!important}#login button{width:100%}
+  .seg{display:flex;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  .seg button{white-space:nowrap;padding:10px 14px;flex:0 0 auto}
+  .sum{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  .sum b{font-size:20px}
+  section{padding:10px}
+  .cards-m{display:block}
+  #twOrd,#tsc{display:none!important}
+  .ov{padding:0}
+  .md{max-width:none!important;border-radius:0;border:0;min-height:100vh;min-height:100dvh;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .mr label{width:100%}
+  .lg{grid-template-columns:1fr 1fr}.lg label:first-child{grid-column:1/-1}.lg .x{grid-column:1/-1}
+  .mb{position:sticky;bottom:0;background:var(--panel);padding-top:10px}
+  .mb button{flex:1}
+  #mImp thead{display:none}
+  #iT tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+  #iT td{display:block;border:0;padding:0;white-space:normal;text-align:left!important}
+  #iT td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+  #iT td:first-child,#iT td:nth-child(6){grid-column:1/-1}
+  #iT td:last-child::before{content:none}
+  #iT input,#iT select{width:100%!important;min-width:0!important}
+}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<h1>Acompanhamento de ordens e operações</h1>
-<p class="sub">Ordens reais da nota de negociação nº 150338751 (pregão 02/12/2026), com as ordens iguais acumuladas (mesmo papel e lado, preço médio). Custo da operação é venda menos compra, por unidade, como na planilha.</p>
+<h1>Arthur Invest</h1>
+<p class="sub">Ordens de opções importadas das notas da corretora ou lançadas à mão, com a carteira de ações guardada à parte.</p>
 
 <div class="bar"><div class="st" style="margin-left:0;width:100%"><span class="dot" id="dot"></span><span id="stTxt"></span>
     <button class="sec" id="bAgente" style="display:none">Pausar agente</button>
@@ -99,6 +157,7 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
   <h2>Ordens agrupadas</h2>
   <div class="tsc" id="tsc" hidden><div id="tscIn"></div></div>
   <div class="tw" id="twOrd"><table><thead><tr><th rowspan="2">Ordem</th><th class="c" colspan="11">Entrada</th><th class="c sb" colspan="6">Saída (desmontagem)</th><th rowspan="2" class="n sb">Lucro</th></tr><tr><th class="n">Preço atual</th><th>Trava</th><th>Ativo</th><th>Vencimento / Tipo</th><th class="n">Strike</th><th>Situação</th><th class="n">Qtnd</th><th class="n">Valor</th><th class="n">Total</th><th class="n">Custo</th><th class="n">Crédito total</th><th class="sb">Situação</th><th class="n">Qtnd</th><th class="n">Valor</th><th class="n">Total</th><th class="n">Custo</th><th class="n">Crédito total</th></tr></thead><tbody id="ops"></tbody></table></div>
+  <div class="cards-m" id="opsCards"></div>
 </section>
 </div>
 <div class="pn" id="pn-res" hidden>
@@ -119,7 +178,8 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 <section><h2>Ações e FIIs</h2>
 <p class="sub" style="margin:0 0 10px">Carteira guardada à parte, sem relação com as ordens de opções. Quantidade negativa indica posição vendida.</p>
 <div style="margin-bottom:10px"><button id="acNova" hidden>Adicionar ação</button></div>
-<div class="tw"><table><thead><tr><th>Ativo</th><th class="n">Preço médio</th><th class="n">Qtd</th><th class="n">Total</th><th></th></tr></thead><tbody id="acT"><tr><td colspan="5" class="vazio">Entre para ver as ações.</td></tr></tbody></table></div></section>
+<div class="tw" id="acTw"><table><thead><tr><th>Ativo</th><th class="n">Preço médio</th><th class="n">Qtd</th><th class="n">Total</th><th></th></tr></thead><tbody id="acT"><tr><td colspan="5" class="vazio">Entre para ver as ações.</td></tr></tbody></table></div>
+<div class="cards-m" id="acCards"></div></section>
 </div>
 </main>
 <div class="ov" id="mAc" hidden role="dialog" aria-modal="true" aria-labelledby="mAcT">
@@ -206,6 +266,13 @@ var HIST=CART.map(function(c,k){var R=rng(1000+k*37),p=[c[1]];for(var i=0;i<21;i
 function pct(v){return (v>=0?'+':'')+f2(v*100)+'%'}
 function grupos(){var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});return ids.map(function(g){return G[g]})}
 function res(L){if(!L.every(function(l){return l.sv!=null}))return null;return custo(L).total+custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}})).total}
+
+function cardOrdem(g,L,c,fech,lu){
+  var d=new Date(L[0].t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),h='<div class="oc"><div class="oh"><b>'+esc(raiz(L[0].ativo)||L[0].ativo)+' · ordem '+g+'</b><span class="tag">'+d+'</span></div><div class="ot">'+trava(L)+'</div>';
+  L.forEach(function(l){h+='<div class="ol"><span class="'+(l.lado==='C'?'bc':'bv')+'">'+l.lado+'</span><span class="oa">'+esc(l.ativo)+(l.strike==null?'':'<small>strike '+f2(l.strike)+'</small>')+'</span><span class="oq">'+l.qtd.toLocaleString('pt-BR')+' × '+f2(l.valor)+(l.sv!=null?'<small>saída '+f2(l.sv)+'</small>':'')+'</span></div>'});
+  h+='<div class="of"><span>'+(c.total>=0?'Crédito':'Débito')+' da entrada<br><b class="'+(c.total>=0?'pos':'neg')+'">'+money(c.total)+'</b></span>';
+  h+=fech?'<span style="text-align:right">'+(lu>=0?'Lucro':'Prejuízo')+'<br><b class="'+(lu>=0?'pos':'neg')+'">'+money(lu)+'</b></span>':'<span class="tag">em aberto</span>';
+  return h+'</div></div>'}
 function sexta3(y,m){var d=new Date(y,m,1);return new Date(y,m,1+(5-d.getDay()+7)%7+14)}
 function vcto(l){var m=/^[A-Z]{4}([A-X])\d/.exec(l.ativo);if(!m)return null;var i=(m[1].charCodeAt(0)-65)%12,t=new Date(l.t),d=sexta3(t.getFullYear(),i);if(d<t)d=sexta3(t.getFullYear()+1,i);return d}
 function bars(it,fm){if(!it.length)return '<div class="vazio">Sem dados.</div>';var mx=Math.max.apply(0,it.map(function(x){return Math.abs(x.v)}))||1;
@@ -233,10 +300,11 @@ function renderVar(){var ct={};orders.forEach(function(o){ct[raiz(o.ativo)]=1});
 function show(t){tab=t;['ordens','res','ab','var','ac'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
 function render(){
   var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});
-  ids.reverse();var tot=0,luc=0,enc=0,ac=0,h='';
+  ids.reverse();var tot=0,luc=0,enc=0,ac=0,h='',hc='';
   ids.forEach(function(g){var L=G[g],c=custo(L);tot+=c.total;
     var fech=L.every(function(l){return l.sv!=null}),cs=null,lu=0;
     if(fech){cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}}));lu=c.total+cs.total;luc+=lu;enc++;if(lu>0)ac++}
+    hc+=cardOrdem(g,L,c,fech,lu);
     L.forEach(function(l,i){var il=inv(l.lado);
       h+='<tr class="'+(i===0?'sep ':'')+(g===lastG?'novo':'')+'">';
       if(i===0)h+='<td class="g" rowspan="'+L.length+'">Ordem '+g+'<br><span class="tag">'+new Date(L[0].t).toLocaleDateString('pt-BR')+'</span></td>';
@@ -253,6 +321,7 @@ function render(){
         h+='<td class="n g sb" rowspan="'+L.length+'">'+(fech?lh(lu,L[0].qtd):'<span class="tag">em aberto</span>')+'</td>'}
       h+='</tr>'})});
   $('ops').innerHTML=h||'<tr><td colspan="19" class="vazio">Nenhuma ordem no banco de dados ainda.</td></tr>';
+  $('opsCards').innerHTML=hc||'<p class="vazio">Nenhuma ordem no banco de dados ainda.</p>';
   $('sOrd').textContent=ids.length;$('sLeg').textContent=orders.length;$('sEnc').textContent=enc;
   $('sAc').textContent=enc?Math.round(ac/enc*100)+'%':'—';
   var sr=$('sRes');sr.textContent=money(tot);sr.className=tot>=0?'pos':'neg';
@@ -371,14 +440,14 @@ function renderImp(){
     if(r.tipo!=='N'){ss++;var o=IMP.opens.filter(function(x){return String(x.pid)===r.tipo})[0],q=num(r.qtd),p=num(r.preco);
       if(o&&q>0&&p>=0){var lu=(o.lado==='V'?o.valor-p:p-o.valor)*q;res='<b class="'+(lu>=0?'pos':'neg')+'">'+money(lu)+'</b>'}}
     else{ns++;novas[r.grupo]=1}
-    h+='<tr><td><input data-i="'+i+'" data-f="ativo" value="'+esc(r.ativo)+'" style="min-width:96px"></td>'
-     +'<td><select data-i="'+i+'" data-f="lado"><option value="C"'+(r.lado==='C'?' selected':'')+'>Comprar</option><option value="V"'+(r.lado==='V'?' selected':'')+'>Vender</option></select></td>'
-     +'<td><input data-i="'+i+'" data-f="qtd" inputmode="numeric" value="'+esc(r.qtd)+'" style="min-width:70px"></td>'
-     +'<td><input data-i="'+i+'" data-f="preco" inputmode="decimal" value="'+esc(r.preco)+'" style="min-width:70px"></td>'
-     +'<td><input data-i="'+i+'" data-f="strike" inputmode="decimal" value="'+esc(r.strike)+'" style="min-width:70px"></td>'
-     +'<td><select data-i="'+i+'" data-f="tipo">'+op+'</select></td>'
-     +'<td><input data-i="'+i+'" data-f="grupo" type="number" min="1" value="'+esc(r.tipo==='N'?r.grupo:'')+'"'+(r.tipo==='N'?'':' disabled')+' style="width:64px"></td>'
-     +'<td class="n">'+res+'</td>'
+    h+='<tr><td data-l="Ativo"><input data-i="'+i+'" data-f="ativo" value="'+esc(r.ativo)+'" style="min-width:96px"></td>'
+     +'<td data-l="Compra ou venda"><select data-i="'+i+'" data-f="lado"><option value="C"'+(r.lado==='C'?' selected':'')+'>Comprar</option><option value="V"'+(r.lado==='V'?' selected':'')+'>Vender</option></select></td>'
+     +'<td data-l="Quantidade"><input data-i="'+i+'" data-f="qtd" inputmode="numeric" value="'+esc(r.qtd)+'" style="min-width:70px"></td>'
+     +'<td data-l="Preço"><input data-i="'+i+'" data-f="preco" inputmode="decimal" value="'+esc(r.preco)+'" style="min-width:70px"></td>'
+     +'<td data-l="Strike"><input data-i="'+i+'" data-f="strike" inputmode="decimal" value="'+esc(r.strike)+'" style="min-width:70px"></td>'
+     +'<td data-l="Tipo"><select data-i="'+i+'" data-f="tipo">'+op+'</select></td>'
+     +'<td data-l="Ordem"><input data-i="'+i+'" data-f="grupo" type="number" min="1" value="'+esc(r.tipo==='N'?r.grupo:'')+'"'+(r.tipo==='N'?'':' disabled')+' style="width:64px"></td>'
+     +'<td class="n" data-l="Resultado">'+res+'</td>'
      +'<td><button class="sec" type="button" data-del="'+i+'" aria-label="Remover linha">✕</button></td></tr>'});
   $('iT').innerHTML=h||'<tr><td colspan="9" class="vazio">Nenhuma linha.</td></tr>';
   $('iR').textContent=Object.keys(novas).length+' ordem(ns) nova(s) com '+ns+' perna(s) · '+ss+' saída(s) de posição aberta'}
@@ -454,6 +523,10 @@ function renderAcoes(){
      +'<td class="n"><button class="sec" type="button" data-ed="'+a.id+'">Editar</button> '
      +(acRm===a.id?'<button type="button" data-rm="'+a.id+'">Confirmar remoção</button>':'<button class="sec" type="button" data-rm="'+a.id+'">Remover</button>')+'</td></tr>'});
   $('acT').innerHTML=h||'<tr><td colspan="5" class="vazio">Nenhuma ação salva ainda.</td></tr>';
+  var hc='';
+  ACOES.forEach(function(a){hc+='<div class="ac"><div class="ar"><div><b>'+esc(a.ativo)+'</b>'+(a.qtd<0?' <span class="tag">vendida</span>':'')+'<div class="am">'+a.qtd.toLocaleString('pt-BR')+' × '+money(a.preco_medio)+'</div></div><b>'+money(a.qtd*a.preco_medio)+'</b></div>'
+    +'<div class="ab"><button class="sec" type="button" data-ed="'+a.id+'">Editar</button>'+(acRm===a.id?'<button type="button" data-rm="'+a.id+'">Confirmar remoção</button>':'<button class="sec" type="button" data-rm="'+a.id+'">Remover</button>')+'</div></div>'});
+  $('acCards').innerHTML=hc||'<p class="vazio">Nenhuma ação salva ainda.</p>';
   var e=$('acTot');e.textContent=money(tot);$('acN').textContent=ACOES.length}
 function carregarAcoes(){
   if(!sb)return;
@@ -485,13 +558,14 @@ $('acS').onclick=function(){
   q.then(function(x){
     if(x.error){$('acE').textContent=x.error.code==='23505'?'Já existe '+r.a+' na lista. Use Editar nela.':'Não consegui salvar: '+x.error.message;$('acS').disabled=false;return}
     acFecha();carregarAcoes()})};
-$('acT').onclick=function(e){
+$('acT').onclick=$('acCards').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.ed){var a=ACOES.filter(function(x){return x.id===+b.dataset.ed})[0];if(a)acAbre(a);return}
   if(b.dataset.rm){var id=+b.dataset.rm;
     if(acRm!==id){acRm=id;renderAcoes();return}
     sb.from('acoes').delete().eq('id',id).then(function(x){acRm=null;if(x.error){$('acT').insertAdjacentHTML('beforebegin','');}carregarAcoes()})}};
 
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 var nConf=false;
 var LEG='<label>Ativo<input class="a" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="PETRL350"></label><label>C/V<select class="l"><option value="C">Comprar</option><option value="V">Vender</option></select></label><label>Qtd<input class="q" inputmode="numeric"></label><label>Preço<input class="p" inputmode="decimal"></label><label>Strike<input class="k" inputmode="decimal"></label><label>Saída<input class="s" inputmode="decimal" placeholder="opcional"></label><button class="sec x" type="button" aria-label="Remover perna">✕</button>';
 function num(s){var v=parseFloat(String(s).replace(',','.'));return isFinite(v)?v:NaN}
