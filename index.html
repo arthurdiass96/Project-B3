@@ -143,7 +143,8 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 
 <div class="bar"><div class="st" style="margin-left:0;width:100%"><span class="dot" id="dot"></span><span id="stTxt"></span>
     <button class="sec" id="bAgente" style="display:none">Pausar agente</button>
-    <button class="sec" id="bImp" style="margin-left:auto" hidden>Importar nota</button>
+    <button class="sec" id="bRc" style="margin-left:auto" hidden>Notas recebidas</button>
+    <button class="sec" id="bImp" hidden>Importar nota</button>
     <button class="sec" id="bNova" hidden>Nova operação</button>
     <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
     <button class="sec" id="bLimpar" hidden>Sair</button></div>
@@ -382,7 +383,7 @@ function carregar(){if(!sb)return;
     if(r.error){STAT='Erro ao ler o banco: '+r.error.message;render();return}
     DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida}})}});
     STAT='Supabase conectado · '+r.data.length+' ordens';rebuild();carregarAcoes();carregarRecebidas()})}
-function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];renderRecebidas()}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas()}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
 
 var NUMBR='\\d{1,3}(?:\\.\\d{3})*,\\d{2}';
 function brNum(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
@@ -611,18 +612,21 @@ $('acT').onclick=$('acCards').onclick=function(e){
     sb.from('acoes').delete().eq('id',id).then(function(x){acRm=null;if(x.error){$('acT').insertAdjacentHTML('beforebegin','');}carregarAcoes()})}};
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
-var RECEB=[];
+var RECEB=[],RECANT=[];
 function fmtDH(iso){try{return new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 function carregarRecebidas(){
   if(!sb)return;
-  sb.from('notas_recebidas').select('id,assunto,arquivo,recebida_em,status').eq('status','pendente').order('recebida_em',{ascending:false}).then(function(r){
-    if(r.error){RECEB=[];$('rcBar').hidden=true;return}
-    RECEB=r.data||[];renderRecebidas()})}
+  sb.from('notas_recebidas').select('id,assunto,arquivo,recebida_em,status').order('recebida_em',{ascending:false}).limit(30).then(function(r){
+    if(r.error){RECEB=[];RECANT=[];renderRecebidas();return}
+    var d=r.data||[];RECEB=d.filter(function(x){return x.status==='pendente'});RECANT=d.filter(function(x){return x.status!=='pendente'}).slice(0,8);renderRecebidas()})}
 function renderRecebidas(){
-  var n=RECEB.length;$('rcBar').hidden=!n;
+  var n=RECEB.length;$('rcBar').hidden=!n;$('bRc').textContent=n?'Notas recebidas ('+n+')':'Notas recebidas';
   $('rcTxt').textContent=n===1?'1 nota recebida por e-mail aguardando revisão':n+' notas recebidas por e-mail aguardando revisão';
   var h='';RECEB.forEach(function(x){h+='<div class="rc"><div><b>'+esc(x.arquivo||'nota.pdf')+'</b><small>'+esc(x.assunto||'')+' · recebida em '+fmtDH(x.recebida_em)+'</small></div><div class="rb"><button type="button" data-rv="'+x.id+'">Revisar</button><button class="sec" type="button" data-ig="'+x.id+'">Ignorar</button></div></div>'});
-  $('rcLista').innerHTML=h||'<p class="vazio">Nenhuma nota aguardando.</p>'}
+  if(!n)h+='<p class="vazio">Nenhuma nota aguardando revisão. O robô do Gmail verifica a cada 12 horas.</p>';
+  if(RECANT.length){h+='<h2 style="margin:16px 0 4px;font-size:14px;color:var(--mute)">Últimas já tratadas</h2>';
+    RECANT.forEach(function(x){h+='<div class="rc"><div><b>'+esc(x.arquivo||'nota.pdf')+'</b><small>recebida em '+fmtDH(x.recebida_em)+'</small></div><span class="tag">'+(x.status==='importada'?'importada':'ignorada')+'</span></div>'})}
+  $('rcLista').innerHTML=h}
 function b64Bytes(b64){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
 function revisarRecebida(id){
   $('mRc').hidden=true;IMP.cancel=false;
@@ -632,14 +636,14 @@ function revisarRecebida(id){
     if(r.error||!r.data){$('iMsg').textContent='';iErr('Não consegui baixar a nota: '+(r.error?r.error.message:'não encontrada'));return}
     var bytes;try{bytes=b64Bytes(r.data.pdf_base64)}catch(e){$('iMsg').textContent='';iErr('O arquivo da nota veio corrompido.');return}
     impAbre(bytes,id)})}
-$('rcVer').onclick=function(){$('rcE').textContent='';renderRecebidas();$('mRc').hidden=false};
+$('rcVer').onclick=$('bRc').onclick=function(){$('rcE').textContent='';renderRecebidas();$('mRc').hidden=false};
 $('rcC').onclick=function(){$('mRc').hidden=true};
 $('mRc').onclick=function(e){
   if(e.target===this){this.hidden=true;return}
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.rv){revisarRecebida(+b.dataset.rv);return}
   if(b.dataset.ig){var id=+b.dataset.ig;b.disabled=true;
-    sb.from('notas_recebidas').update({status:'ignorada'}).eq('id',id).then(function(x){if(x.error){$('rcE').textContent='Não consegui ignorar: '+x.error.message;b.disabled=false;return}carregarRecebidas();setTimeout(function(){if(!RECEB.length)$('mRc').hidden=true},300)})}};
+    sb.from('notas_recebidas').update({status:'ignorada'}).eq('id',id).then(function(x){if(x.error){$('rcE').textContent='Não consegui ignorar: '+x.error.message;b.disabled=false;return}carregarRecebidas()})}};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mRc').hidden)$('mRc').hidden=true});
 
 var nConf=false;
