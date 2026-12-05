@@ -103,8 +103,11 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
   #bLimpar{margin-left:auto!important}
   .lg .x{font-size:0}.lg .x::after{content:"Remover perna";font-size:14px}
   #login label{width:100%}#login input{width:100%!important}#login button{width:100%}
-  .seg{display:flex;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
-  .seg button{white-space:nowrap;padding:10px 14px;flex:0 0 auto}
+  .seg{display:flex;flex-wrap:wrap;max-width:100%}
+  .seg button{white-space:nowrap;padding:10px 12px;flex:1 1 auto}
+  #twAb{display:none!important}
+  .cmp th,.cmp td{padding:8px 6px;font-size:14px}
+  .fbar .seg{width:100%;flex-wrap:nowrap}.fbar .seg button{padding:10px 6px;font-size:14px}
   .sum{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
   .sum b{font-size:20px}
   section{padding:10px}
@@ -124,6 +127,8 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
   #iT td:last-child::before{content:none}
   #iT input,#iT select{width:100%!important;min-width:0!important}
 }
+.fbar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.fbar .seg{margin:0;background:var(--panel)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -159,6 +164,7 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
   <div class="tw" id="twOrd"><table><thead><tr><th rowspan="2">Ordem</th><th class="c" colspan="11">Entrada</th><th class="c sb" colspan="6">Saída (desmontagem)</th><th rowspan="2" class="n sb">Lucro</th></tr><tr><th class="n">Preço atual</th><th>Trava</th><th>Ativo</th><th>Vencimento / Tipo</th><th class="n">Strike</th><th>Situação</th><th class="n">Qtnd</th><th class="n">Valor</th><th class="n">Total</th><th class="n">Custo</th><th class="n">Crédito total</th><th class="sb">Situação</th><th class="n">Qtnd</th><th class="n">Valor</th><th class="n">Total</th><th class="n">Custo</th><th class="n">Crédito total</th></tr></thead><tbody id="ops"></tbody></table></div>
   <div class="cards-m" id="opsCards"></div>
 </section>
+<div class="fbar"><div class="seg" id="fSeg"><button class="on" data-f="todas" id="fb-todas">Todas</button><button data-f="abertas" id="fb-abertas">Abertas</button><button data-f="fechadas" id="fb-fechadas">Finalizadas</button></div></div>
 </div>
 <div class="pn" id="pn-res" hidden>
 <div class="sum" id="rK"></div>
@@ -166,7 +172,12 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 <div class="cards"><section><h2>Resultado líquido por ação</h2><div class="bars" id="rB"></div></section><section><h2>Lucro acumulado (ordens encerradas)</h2><div id="rL"></div></section></div>
 </div>
 <div class="pn" id="pn-ab" hidden>
-<section><h2>Posições ainda não vencidas</h2><div class="tw"><table><thead><tr><th>Ordem</th><th>Ação</th><th>Trava</th><th>Pernas</th><th>Vencimento</th><th class="n">Dias</th><th class="n">Custo da entrada</th></tr></thead><tbody id="aT"></tbody></table></div></section>
+<section><h2>Posição aberta por ativo</h2>
+<p class="sub" style="margin:0 0 10px">Soma de todas as ordens em aberto, com preço médio. É o que deve bater com a carteira da corretora.</p>
+<div class="sum" id="aK"></div>
+<div class="tw"><table class="cmp"><thead><tr><th>Ativo</th><th>C/V</th><th class="n">Qtd</th><th class="n">P. médio</th><th>Venc.</th></tr></thead><tbody id="aP"></tbody></table></div></section>
+<section style="margin-top:16px"><h2>Ordens em aberto</h2><div class="tw" id="twAb"><table><thead><tr><th>Ordem</th><th>Ação</th><th>Trava</th><th>Pernas</th><th>Vencimento</th><th class="n">Dias</th><th class="n">Custo da entrada</th></tr></thead><tbody id="aT"></tbody></table></div>
+<div class="cards-m" id="abCards"></div></section>
 </div>
 <div class="pn" id="pn-var" hidden>
 <div class="seg" id="perSeg"><button class="on" data-p="s">Semana</button><button data-p="m">Mês</button></div>
@@ -267,8 +278,8 @@ function pct(v){return (v>=0?'+':'')+f2(v*100)+'%'}
 function grupos(){var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});return ids.map(function(g){return G[g]})}
 function res(L){if(!L.every(function(l){return l.sv!=null}))return null;return custo(L).total+custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}})).total}
 
-function cardOrdem(g,L,c,fech,lu){
-  var d=new Date(L[0].t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),h='<div class="oc"><div class="oh"><b>'+esc(raiz(L[0].ativo)||L[0].ativo)+' · ordem '+g+'</b><span class="tag">'+d+'</span></div><div class="ot">'+trava(L)+'</div>';
+function cardOrdem(g,L,c,fech,lu,extra){
+  var d=new Date(L[0].t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),h='<div class="oc"><div class="oh"><b>'+esc(raiz(L[0].ativo)||L[0].ativo)+' · ordem '+g+'</b><span class="tag">'+d+'</span></div><div class="ot">'+trava(L)+(extra||'')+'</div>';
   L.forEach(function(l){h+='<div class="ol"><span class="'+(l.lado==='C'?'bc':'bv')+'">'+l.lado+'</span><span class="oa">'+esc(l.ativo)+(l.strike==null?'':'<small>strike '+f2(l.strike)+'</small>')+'</span><span class="oq">'+l.qtd.toLocaleString('pt-BR')+' × '+f2(l.valor)+(l.sv!=null?'<small>saída '+f2(l.sv)+'</small>':'')+'</span></div>'});
   h+='<div class="of"><span>'+(c.total>=0?'Crédito':'Débito')+' da entrada<br><b class="'+(c.total>=0?'pos':'neg')+'">'+money(c.total)+'</b></span>';
   h+=fech?'<span style="text-align:right">'+(lu>=0?'Lucro':'Prejuízo')+'<br><b class="'+(lu>=0?'pos':'neg')+'">'+money(lu)+'</b></span>':'<span class="tag">em aberto</span>';
@@ -290,18 +301,30 @@ function renderRes(){var A={},cum=0,pts=[],lu=0,pr=0;
 function renderAb(){var rows=[];grupos().forEach(function(L){if(res(L)!=null)return;var ds=L.map(vcto).filter(Boolean);rows.push({L:L,d:ds.length?new Date(Math.min.apply(0,ds)):null})});
   rows.sort(function(a,b){return (a.d||0)-(b.d||0)});var now=Date.now(),h='';
   rows.forEach(function(x){var L=x.L,n=x.d?Math.ceil((x.d-now)/864e5):null;
-    h+='<tr class="sep"><td>Ordem '+L[0].g+'</td><td><b>'+raiz(L[0].ativo)+'</b></td><td>'+trava(L)+'</td><td>'+L.map(function(l){return l.ativo+' · '+(l.lado==='C'?'Comprar':'Vender')+(l.strike==null?'':' · strike '+f2(l.strike))}).join('<br>')+'</td><td>'+(x.d?x.d.toLocaleDateString('pt-BR'):'—')+'</td><td class="n">'+(n==null?'—':n<0?'vencida':n)+(n!=null&&n>=0&&n<=7?'<br><span class="tag">vence em breve</span>':'')+'</td><td class="n">'+cc(custo(L))+'</td></tr>'});
-  $('aT').innerHTML=h||'<tr><td colspan="7" class="vazio">Nenhuma posição em aberto.</td></tr>'}
+    h+='<tr class="sep"><td>Ordem '+L[0].g+'</td><td><b>'+raiz(L[0].ativo)+'</b></td><td>'+trava(L)+'</td><td>'+L.map(function(l){return l.ativo+' · '+(l.lado==='C'?'Comprar':'Vender')+' · <b>'+l.qtd.toLocaleString('pt-BR')+'</b> × '+f2(l.valor)+(l.strike==null?'':' · strike '+f2(l.strike))}).join('<br>')+'</td><td>'+(x.d?x.d.toLocaleDateString('pt-BR'):'—')+'</td><td class="n">'+(n==null?'—':n<0?'vencida':n)+(n!=null&&n>=0&&n<=7?'<br><span class="tag">vence em breve</span>':'')+'</td><td class="n">'+cc(custo(L))+'</td></tr>'});
+  $('aT').innerHTML=h||'<tr><td colspan="7" class="vazio">Nenhuma posição em aberto.</td></tr>';
+  var hc='';
+  rows.forEach(function(x){var L=x.L,n=x.d?Math.ceil((x.d-now)/864e5):null;
+    hc+=cardOrdem(L[0].g,L,custo(L),false,0,'<br><span class="tag">Vence '+(x.d?x.d.toLocaleDateString('pt-BR'):'—')+(n==null?'':n<0?' · vencida':' · em '+n+' dias')+'</span>')});
+  $('abCards').innerHTML=hc||'<p class="vazio">Nenhuma posição em aberto.</p>';
+  var P={},ordP=[],nl=0;
+  rows.forEach(function(x){x.L.forEach(function(l){if(l.sv!=null)return;var k=l.ativo+'|'+l.lado;
+    if(!P[k]){P[k]={ativo:l.ativo,lado:l.lado,qtd:0,soma:0,d:vcto(l)};ordP.push(k)}P[k].qtd+=l.qtd;P[k].soma+=l.qtd*l.valor;nl++})});
+  ordP.sort(function(a,b){return P[a].ativo<P[b].ativo?-1:P[a].ativo>P[b].ativo?1:0});
+  var hp='';ordP.forEach(function(k){var g=P[k];hp+='<tr><td><b>'+esc(g.ativo)+'</b></td><td><span class="'+(g.lado==='C'?'bc':'bv')+'" title="'+(g.lado==='C'?'Comprado':'Vendido')+'">'+g.lado+'</span></td><td class="n"><b>'+g.qtd.toLocaleString('pt-BR')+'</b></td><td class="n">'+f2(g.soma/g.qtd)+'</td><td>'+(g.d?g.d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}):'—')+'</td></tr>'});
+  $('aP').innerHTML=hp||'<tr><td colspan="5" class="vazio">Nenhuma posição em aberto.</td></tr>';
+  $('aK').innerHTML='<div><b>'+ordP.length+'</b><span>ativos em aberto</span></div><div><b>'+rows.length+'</b><span>ordens em aberto</span></div>'}
 function renderVar(){var ct={};orders.forEach(function(o){ct[raiz(o.ativo)]=1});
   var rows=HIST.map(function(x){var p=x.p,n=p.length-1;return {n:x.t,pr:p[n],s:p[n]/p[n-5]-1,m:p[n]/p[0]-1,c:!!ct[x.t.slice(0,4)]}});
   var srt=rows.slice().sort(function(a,b){return b[per]-a[per]}),nm=function(r){return {n:r.n+(r.c?' ●':''),v:r[per]}};
   $('vU').innerHTML=bars(srt.slice(0,5).map(nm),pct);$('vD').innerHTML=bars(srt.slice(-5).reverse().map(nm),pct);
   $('vT').innerHTML=srt.map(function(r){return '<tr><td><b>'+r.n+'</b></td><td class="n">'+f2(r.pr)+'</td><td class="n '+(r.s>=0?'pos':'neg')+'">'+pct(r.s)+'</td><td class="n '+(r.m>=0?'pos':'neg')+'">'+pct(r.m)+'</td><td>'+(r.c?'<span class="tag">● em carteira</span>':'')+'</td></tr>'}).join('')}
 function show(t){tab=t;['ordens','res','ab','var','ac'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
+var FILT='todas';
 function render(){
   var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});
   ids.reverse();var tot=0,luc=0,enc=0,ac=0,h='',hc='';
-  ids.forEach(function(g){var L=G[g],c=custo(L);tot+=c.total;
+  ids.forEach(function(g){var L=G[g],c=custo(L);tot+=c.total;var hB=h,hcB=hc;
     var fech=L.every(function(l){return l.sv!=null}),cs=null,lu=0;
     if(fech){cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}}));lu=c.total+cs.total;luc+=lu;enc++;if(lu>0)ac++}
     hc+=cardOrdem(g,L,c,fech,lu);
@@ -319,15 +342,20 @@ function render(){
       if(i===0){h+='<td class="n g" rowspan="'+L.length+'">'+(fech?ccs(cs):hint(c))+'</td>';
         h+='<td class="n g" rowspan="'+L.length+'">'+(fech?'<b class="'+(cs.total>=0?'pos':'neg')+'">'+money(cs.total)+'</b><br><span class="tag">desmontagem</span>':'<span class="tag">—</span>')+'</td>';
         h+='<td class="n g sb" rowspan="'+L.length+'">'+(fech?lh(lu,L[0].qtd):'<span class="tag">em aberto</span>')+'</td>'}
-      h+='</tr>'})});
-  $('ops').innerHTML=h||'<tr><td colspan="19" class="vazio">Nenhuma ordem no banco de dados ainda.</td></tr>';
-  $('opsCards').innerHTML=hc||'<p class="vazio">Nenhuma ordem no banco de dados ainda.</p>';
+      h+='</tr>'});
+    if((FILT==='abertas'&&fech)||(FILT==='fechadas'&&!fech)){h=hB;hc=hcB}});
+  var vz=ids.length?'Nenhuma ordem neste filtro.':'Nenhuma ordem no banco de dados ainda.';
+  $('ops').innerHTML=h||'<tr><td colspan="19" class="vazio">'+vz+'</td></tr>';
+  $('opsCards').innerHTML=hc||'<p class="vazio">'+vz+'</p>';
+  $('fb-todas').textContent='Todas ('+ids.length+')';$('fb-abertas').textContent='Abertas ('+(ids.length-enc)+')';$('fb-fechadas').textContent='Finalizadas ('+enc+')';
+  ['todas','abertas','fechadas'].forEach(function(k){$('fb-'+k).className=k===FILT?'on':''});
   $('sOrd').textContent=ids.length;$('sLeg').textContent=orders.length;$('sEnc').textContent=enc;
   $('sAc').textContent=enc?Math.round(ac/enc*100)+'%':'—';
   var sr=$('sRes');sr.textContent=money(tot);sr.className=tot>=0?'pos':'neg';
   var sl=$('sLuc');sl.textContent=money(luc);sl.className=luc>=0?'pos':'neg';
   $('dot').className='dot';$('stTxt').textContent=STAT;
   renderRes();renderAb();renderVar();syncTsc()}
+$('fSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;FILT=b.dataset.f;render()};
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('perSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;per=b.dataset.p;[].forEach.call(this.children,function(x){x.className=x===b?'on':''});renderVar()};
 function rebuild(){orders=[];seq=0;Object.keys(DOCS).sort(function(a,b){return DOCS[a].g-DOCS[b].g}).forEach(function(k){var d=DOCS[k];(d.legs||[]).forEach(function(l){orders.push({id:++seq,g:d.g,t:d.t,ativo:l.ativo,lado:l.lado,qtd:l.qtd,valor:l.valor,strike:l.strike==null?null:l.strike,spot:d.spot==null?null:d.spot,sv:l.sv==null?null:l.sv})})});lastG=null;render()}
