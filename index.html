@@ -52,6 +52,15 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 .seg button.on{background:var(--accent);color:#fff}
 :root[data-theme="dark"] .seg button.on{color:#10161f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button.on{color:#10161f}}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px 12px;padding-top:max(16px,env(safe-area-inset-top));overflow:auto;z-index:50}
+.md{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;width:100%;max-width:780px;margin:auto}
+.md label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px;min-width:0}
+.md input,.md select{width:100%}
+.mr{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.mr label{width:170px}
+.lg{display:grid;grid-template-columns:1.5fr 1.1fr .8fr .8fr .8fr .9fr auto;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+@media(max-width:640px){.lg{grid-template-columns:1fr 1fr 1fr}.lg .x{grid-column:1/-1}}
+.rs{margin:12px 0;min-height:44px}.er{color:var(--loss);margin:6px 0;min-height:20px}
+.mb{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -62,7 +71,8 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 
 <div class="bar"><div class="st" style="margin-left:0;width:100%"><span class="dot" id="dot"></span><span id="stTxt"></span>
     <button class="sec" id="bAgente" style="display:none">Pausar agente</button>
-    <button class="sec" id="bLimpar" style="margin-left:auto" hidden>Sair</button></div>
+    <button class="sec" id="bNova" style="margin-left:auto" hidden>Nova operação</button>
+    <button class="sec" id="bLimpar" hidden>Sair</button></div>
 </div>
 
 <div class="bar" id="login" hidden><label>E-mail<input id="lE" type="email" autocomplete="username" style="width:220px"></label><label>Senha<input id="lP" type="password" autocomplete="current-password" style="width:160px"></label><button id="lB">Entrar</button></div>
@@ -97,6 +107,17 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 <section style="margin-top:16px"><h2>Todas as ações acompanhadas</h2><div class="tw"><table><thead><tr><th>Ação</th><th class="n">Preço</th><th class="n">Semana</th><th class="n">Mês</th><th>Carteira</th></tr></thead><tbody id="vT"></tbody></table></div><p class="sub" style="margin:10px 0 0">● = ação em que você entrou. Cotações simuladas, apenas para visualização.</p></section>
 </div>
 </main>
+<div class="ov" id="mNova" hidden role="dialog" aria-modal="true" aria-labelledby="mNt">
+ <div class="md">
+  <h2 id="mNt">Nova operação</h2>
+  <div class="mr"><label>Data do pregão<input type="date" id="nD"></label><label>Nº da nota (opcional)<input id="nN" inputmode="numeric" autocomplete="off"></label></div>
+  <div id="nL"></div>
+  <button class="sec" id="nAdd" type="button">+ Adicionar perna</button>
+  <div class="rs" id="nR" aria-live="polite"></div>
+  <p class="er" id="nE" role="alert"></p>
+  <div class="mb"><button class="sec" id="nC" type="button">Cancelar</button><button id="nS" type="button">Salvar</button></div>
+ </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 var ATIVOS=[{r:'ABEV',spot:13.2,step:0.5},{r:'PETR',spot:38.5,step:1},{r:'VALE',spot:62.8,step:2}];
@@ -202,7 +223,67 @@ function carregar(){if(!sb)return;
     if(r.error){STAT='Erro ao ler o banco: '+r.error.message;render();return}
     DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida}})}});
     STAT='Supabase conectado · '+r.data.length+' ordens';rebuild()})}
-function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+
+var nConf=false;
+var LEG='<label>Ativo<input class="a" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="PETRL350"></label><label>C/V<select class="l"><option value="C">Comprar</option><option value="V">Vender</option></select></label><label>Qtd<input class="q" inputmode="numeric"></label><label>Preço<input class="p" inputmode="decimal"></label><label>Strike<input class="k" inputmode="decimal"></label><label>Saída<input class="s" inputmode="decimal" placeholder="opcional"></label><button class="sec x" type="button" aria-label="Remover perna">✕</button>';
+function num(s){var v=parseFloat(String(s).replace(',','.'));return isFinite(v)?v:NaN}
+function hoje(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function addLeg(){var d=document.createElement('div');d.className='lg';d.innerHTML=LEG;$('nL').appendChild(d)}
+function nErr(m){$('nE').textContent=m||''}
+function nFecha(){$('mNova').hidden=true}
+function lerLegs(){
+  var rows=[].slice.call($('nL').children),legs=[],err='';
+  if(!rows.length)return {legs:[],err:'Adicione pelo menos uma perna.'};
+  rows.forEach(function(r,i){
+    var g=function(c){return r.querySelector('.'+c).value},n=i+1;
+    var a=g('a').trim().toUpperCase(),q=num(g('q')),p=num(g('p')),kT=g('k').trim(),sT=g('s').trim();
+    var k=kT===''?null:num(kT),sv=sT===''?null:num(sT);
+    if(!err){
+      if(!/^[A-Z0-9]{4,8}$/.test(a))err='Perna '+n+': informe o ativo (ex.: PETRL350).';
+      else if(!(q>0)||Math.floor(q)!==q)err='Perna '+n+': quantidade deve ser um número inteiro maior que zero.';
+      else if(!(p>=0))err='Perna '+n+': informe o preço.';
+      else if(k!==null&&!(k>0))err='Perna '+n+': strike inválido.';
+      else if(sv!==null&&!(sv>=0))err='Perna '+n+': preço de saída inválido.'}
+    legs.push({ativo:a,lado:g('l'),qtd:q,valor:p,strike:k,sv:sv})});
+  if(!err){var ns=legs.filter(function(l){return l.sv!==null}).length;if(ns&&ns!==legs.length)err='Preencha a saída de todas as pernas ou deixe todas em branco.'}
+  return {legs:legs,err:err}}
+function nResumo(){
+  var r=lerLegs();if(r.err){$('nR').innerHTML='';return}
+  var L=r.legs,c=custo(L),h='<b>Entrada:</b> '+cc(c);
+  if(L.every(function(l){return l.sv!==null})){
+    var cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}})),lu=c.total+cs.total;
+    h+='<br><b>Encerrada:</b> '+lh(lu,L[0].qtd)}
+  $('nR').innerHTML=h}
+function nAbre(){
+  $('nL').innerHTML='';addLeg();addLeg();
+  $('nD').value=hoje();$('nN').value='';nConf=false;nErr('');$('nR').innerHTML='';
+  $('nS').disabled=false;$('mNova').hidden=false;$('nL').querySelector('.a').focus()}
+function nGravar(d,nota,legs){
+  sb.from('ordens').insert({data_pregao:d,nota:nota||null}).select('id').single().then(function(o){
+    if(o.error){nErr('Não consegui salvar: '+o.error.message);$('nS').disabled=false;return}
+    var id=o.data.id;
+    sb.from('pernas').insert(legs.map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.valor,strike:l.strike,preco_saida:l.sv}})).then(function(p){
+      if(p.error){sb.from('ordens').delete().eq('id',id).then(function(){nErr('Não consegui salvar as pernas: '+p.error.message);$('nS').disabled=false})}
+      else{nFecha();carregar()}})})}
+$('bNova').onclick=nAbre;
+$('nAdd').onclick=function(){addLeg();nResumo()};
+$('nC').onclick=nFecha;
+$('mNova').onclick=function(e){if(e.target===this)nFecha()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mNova').hidden)nFecha()});
+$('nL').oninput=$('nL').onchange=function(){nErr('');nResumo()};
+$('nL').onclick=function(e){var b=e.target.closest('button.x');if(!b)return;b.parentNode.remove();nResumo()};
+$('nD').oninput=$('nN').oninput=function(){nConf=false;nErr('')};
+$('nS').onclick=function(){
+  if(!sb)return;var d=$('nD').value,nota=$('nN').value.trim(),r=lerLegs();
+  if(!d){nErr('Informe a data do pregão.');return}
+  if(r.err){nErr(r.err);return}
+  $('nS').disabled=true;nErr('');
+  if(nota&&!nConf){
+    sb.from('ordens').select('id').eq('nota',nota).eq('data_pregao',d).limit(1).then(function(x){
+      if(x.data&&x.data.length){nConf=true;nErr('Já existe a ordem '+x.data[0].id+' com esta nota nesta data. Clique em Salvar de novo para gravar mesmo assim.');$('nS').disabled=false}
+      else nGravar(d,nota,r.legs)})}
+  else nGravar(d,nota,r.legs)}
 render();
 if(!window.supabase||CFG.url.indexOf('COLE')===0){STAT='Preencha CFG (URL e chave anon do Supabase) no início deste script';render()}
 else{sb=supabase.createClient(CFG.url,CFG.key);
