@@ -71,7 +71,9 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 
 <div class="bar"><div class="st" style="margin-left:0;width:100%"><span class="dot" id="dot"></span><span id="stTxt"></span>
     <button class="sec" id="bAgente" style="display:none">Pausar agente</button>
-    <button class="sec" id="bNova" style="margin-left:auto" hidden>Nova operação</button>
+    <button class="sec" id="bImp" style="margin-left:auto" hidden>Importar nota</button>
+    <button class="sec" id="bNova" hidden>Nova operação</button>
+    <input type="file" id="fPdf" accept="application/pdf,.pdf" hidden>
     <button class="sec" id="bLimpar" hidden>Sair</button></div>
 </div>
 
@@ -107,6 +109,26 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 <section style="margin-top:16px"><h2>Todas as ações acompanhadas</h2><div class="tw"><table><thead><tr><th>Ação</th><th class="n">Preço</th><th class="n">Semana</th><th class="n">Mês</th><th>Carteira</th></tr></thead><tbody id="vT"></tbody></table></div><p class="sub" style="margin:10px 0 0">● = ação em que você entrou. Cotações simuladas, apenas para visualização.</p></section>
 </div>
 </main>
+<div class="ov" id="mImp" hidden role="dialog" aria-modal="true" aria-labelledby="mIt">
+ <div class="md" style="max-width:1040px">
+  <h2 id="mIt">Importar nota de negociação</h2>
+  <p id="iMsg" class="sub" style="margin:0 0 10px">Lendo o PDF…</p>
+  <div id="iPw" hidden>
+   <p id="iPwM" class="sub" style="margin:0 0 8px"></p>
+   <div class="mr" style="align-items:end"><label>Senha do PDF<input type="password" id="iPwIn" autocomplete="off"></label>
+   <label style="flex-direction:row;align-items:center;gap:6px;width:auto;color:var(--ink)"><input type="checkbox" id="iPwL" style="width:auto"> Lembrar neste navegador</label>
+   <button id="iPwOk" type="button">Abrir</button></div>
+  </div>
+  <div id="iBody" hidden>
+   <div class="mr"><label>Nº da nota<input id="iN" inputmode="numeric" autocomplete="off"></label><label>Data do pregão<input type="date" id="iD"></label></div>
+   <div id="iAv"></div><div id="iDupBox"></div>
+   <div class="tw"><table><thead><tr><th>Ativo</th><th>C/V</th><th class="n">Qtd</th><th class="n">Preço</th><th class="n">Strike</th><th>Tipo</th><th>Ordem</th><th class="n">Resultado</th><th></th></tr></thead><tbody id="iT"></tbody></table></div>
+   <div class="rs" id="iR" aria-live="polite"></div>
+  </div>
+  <p class="er" id="iE" role="alert"></p>
+  <div class="mb"><button class="sec" id="iC" type="button">Cancelar</button><button id="iS" type="button" hidden>Confirmar e gravar</button></div>
+ </div>
+</div>
 <div class="ov" id="mNova" hidden role="dialog" aria-modal="true" aria-labelledby="mNt">
  <div class="md">
   <h2 id="mNt">Nova operação</h2>
@@ -223,7 +245,182 @@ function carregar(){if(!sb)return;
     if(r.error){STAT='Erro ao ler o banco: '+r.error.message;render();return}
     DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida}})}});
     STAT='Supabase conectado · '+r.data.length+' ordens';rebuild()})}
-function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+
+var NUMBR='\\d{1,3}(?:\\.\\d{3})*,\\d{2}';
+function brNum(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
+function montarLinhas(items){
+  var it=items.filter(function(s){return String(s.str).trim()!==''});
+  it.sort(function(a,b){return b.y-a.y||a.x-b.x});
+  var lines=[],cur=null;
+  it.forEach(function(s){if(cur&&Math.abs(cur.y-s.y)<=3){cur.p.push(s)}else{cur={y:s.y,p:[s]};lines.push(cur)}});
+  return lines.map(function(l){return l.p.sort(function(a,b){return a.x-b.x}).map(function(s){return String(s.str).trim()}).join(' ').replace(/\s+/g,' ')})}
+var RE_LINHA=new RegExp('^\\d-[A-Z&]{3,}\\s+([CV])\\s+(OPCAO DE COMPRA|OPCAO DE VENDA|VISTA|FRACIONARIO|TERMO)\\s+(?:(\\d{2}\\/\\d{2})\\s+)?([A-Z]{4}[A-Z0-9]{1,6})\\s+(.*?)\\s*\\b(\\d{1,3}(?:\\.\\d{3})+|\\d+)\\s+('+NUMBR+')\\s+('+NUMBR+')\\s+([DC])\\b');
+function extraiNota(text){
+  var flat=text.replace(/\s+/g,' ');
+  var nota='',data='',total=null,linhas=[],nao=0,m;
+  m=/Nr\.?\s*nota[\s\S]{0,120}?\b(\d{5,12})\b/i.exec(flat);if(m)nota=m[1];
+  m=/Data\s*preg[ãa]o[\s\S]{0,120}?(\d{2})\/(\d{2})\/(\d{4})/i.exec(flat)||/(\d{2})\/(\d{2})\/(\d{4})/.exec(flat);
+  if(m)data=m[3]+'-'+m[2]+'-'+m[1];
+  m=new RegExp('Valor das opera[çc][õo]es\\s+('+NUMBR+')','i').exec(flat);if(m)total=brNum(m[1]);
+  flat.split(/(?=\b\d-[A-Z&]{3,}\s+[CV]\s)/).forEach(function(ch){
+    if(!/^\d-[A-Z&]{3,}\s+[CV]\s/.test(ch))return;
+    var r=RE_LINHA.exec(ch);if(!r){nao++;return}
+    var opc=/^OPCAO/.test(r[2]),st=null;
+    if(opc){var k=new RegExp(NUMBR).exec(r[5]);if(k)st=brNum(k[0])}
+    linhas.push({lado:r[1],mercado:r[2],ativo:r[4],qtd:parseInt(r[6].replace(/\./g,''),10),preco:brNum(r[7]),valor:brNum(r[8]),dc:r[9],strike:st})});
+  return {nota:nota,data:data,total:total,linhas:linhas,nao:nao}}
+function parseNota(pages){
+  var lines=[];pages.forEach(function(it){montarLinhas(it).forEach(function(l){lines.push(l)})});
+  var r=extraiNota(lines.join('\n'));
+  if(!r.linhas.length){r=extraiNota(pages.map(function(it){return it.map(function(s){return s.str}).join(' ')}).join('\n'))}
+  return r}
+function agrupaLinhas(linhas){
+  var M={},ord=[];
+  linhas.forEach(function(l){var k=l.ativo+'|'+l.lado;
+    if(!M[k]){M[k]={ativo:l.ativo,lado:l.lado,qtd:0,soma:0,strike:l.strike,valor:0};ord.push(k)}
+    M[k].qtd+=l.qtd;M[k].soma+=l.qtd*l.preco;M[k].valor+=l.valor});
+  return ord.map(function(k){var g=M[k];return {ativo:g.ativo,lado:g.lado,qtd:g.qtd,preco:Math.round(g.soma/g.qtd*1e6)/1e6,strike:g.strike}})}
+function chaveGrupo(a){return /^[A-Z]{4}[A-X]\d/.test(a)?a.slice(0,5):a}
+
+var IMP={rows:[],opens:[],task:null,cancel:false,dup:[]};
+var PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',WORKER_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function ptn(v){return v==null||v===''?'':String(v).replace('.',',')}
+function iErr(m){$('iE').textContent=m||''}
+function iFecha(){$('mImp').hidden=true;IMP.cancel=true;try{if(IMP.task)IMP.task.destroy()}catch(e){}IMP.task=null}
+function carregaPdfjs(){
+  if(window.pdfjsLib)return Promise.resolve();
+  return new Promise(function(ok,no){var s=document.createElement('script');s.src=PDFJS_URL;
+    s.onload=function(){window.pdfjsLib.GlobalWorkerOptions.workerSrc=WORKER_URL;ok()};
+    s.onerror=function(){no(new Error('Não consegui carregar o leitor de PDF. Verifique a internet.'))};
+    document.head.appendChild(s)})}
+function pedirSenha(update,reason){
+  $('iMsg').hidden=true;$('iPw').hidden=false;
+  $('iPwM').textContent=reason===2?'Senha incorreta. Tente de novo.':'Este PDF tem senha. Informe para abrir.';
+  $('iPwIn').value='';$('iPwIn').focus();
+  $('iPwOk').onclick=function(){var v=$('iPwIn').value;if(!v)return;
+    if($('iPwL').checked){try{localStorage.setItem('pdfSenha',v)}catch(e){}}
+    $('iPw').hidden=true;$('iMsg').hidden=false;$('iMsg').textContent='Lendo o PDF…';update(v)}}
+function lerPdf(file){
+  return carregaPdfjs().then(function(){return file.arrayBuffer()}).then(function(buf){
+    var saved='';try{saved=localStorage.getItem('pdfSenha')||''}catch(e){}
+    var o={data:new Uint8Array(buf)};if(saved)o.password=saved;
+    var task=pdfjsLib.getDocument(o);IMP.task=task;
+    task.onPassword=function(up,r){pedirSenha(up,r)};
+    return task.promise}).then(function(doc){
+    var all=[],p=Promise.resolve();
+    for(var n=1;n<=doc.numPages;n++)(function(n){p=p.then(function(){return doc.getPage(n)}).then(function(pg){return pg.getTextContent()}).then(function(tc){
+      all.push(tc.items.map(function(s){return {str:s.str,x:s.transform[4],y:s.transform[5]}}))})})(n);
+    return p.then(function(){return all})})}
+function abertas(){var L=[];Object.keys(DOCS).forEach(function(k){var d=DOCS[k];(d.legs||[]).forEach(function(l){if(l.sv==null)L.push({pid:l.pid,g:d.g,ativo:l.ativo,lado:l.lado,qtd:l.qtd,valor:l.valor})})});return L}
+function candidatas(r){return IMP.opens.filter(function(o){return o.ativo===r.ativo&&o.lado!==r.lado})}
+function autoTipo(r,idx){
+  var usados={};IMP.rows.forEach(function(x,i){if(i!==idx&&x.tipo!=='N')usados[x.tipo]=1});
+  var q=num(r.qtd),c=candidatas(r).filter(function(o){return !usados[o.pid]&&o.qtd===q})[0];
+  return c?String(c.pid):'N'}
+function montaImp(P){
+  IMP.opens=abertas();IMP.rows=[];
+  var ag=agrupaLinhas(P.linhas),gmap={},gn=0;
+  ag.forEach(function(g){IMP.rows.push({ativo:g.ativo,lado:g.lado,qtd:String(g.qtd),preco:ptn(g.preco),strike:ptn(g.strike),tipo:'N',grupo:0,k:chaveGrupo(g.ativo)})});
+  IMP.rows.forEach(function(r,i){r.tipo=autoTipo(r,i);if(r.tipo==='N'){if(!(r.k in gmap))gmap[r.k]=++gn;r.grupo=gmap[r.k]}else r.grupo=''});
+  $('iN').value=P.nota||'';$('iD').value=P.data||'';
+  var av='';
+  if(P.nao)av+='<p class="er">'+P.nao+' linha(s) da nota não foram reconhecidas. Confira com a nota e use "Nova operação" para o que faltar.</p>';
+  if(!P.linhas.length)av+='<p class="er">Nenhum negócio encontrado neste PDF.</p>';
+  var soma=P.linhas.reduce(function(a,l){return a+l.valor},0);
+  if(P.total!=null&&Math.abs(soma-P.total)>0.01)av+='<p class="er">A soma das linhas ('+money(soma)+') difere do total da nota ('+money(P.total)+'). Confira se falta alguma linha.</p>';
+  else if(P.total!=null)av+='<p class="tag">Total conferido com a nota: '+money(P.total)+'</p>';
+  $('iAv').innerHTML=av;$('iMsg').hidden=true;$('iBody').hidden=false;$('iS').hidden=!P.linhas.length;$('iS').disabled=false;
+  renderImp();checaDup()}
+function checaDup(){
+  var n=$('iN').value.trim(),d=$('iD').value;$('iDupBox').innerHTML='';IMP.dup=[];
+  if(!n||!d||!sb)return;
+  sb.from('ordens').select('id').eq('nota',n).eq('data_pregao',d).then(function(x){
+    if(x.data&&x.data.length){IMP.dup=x.data.map(function(o){return o.id});
+      $('iDupBox').innerHTML='<p class="er">Esta nota já foi lançada (ordem '+IMP.dup.join(', ')+'). <label style="display:inline-flex;flex-direction:row;gap:6px;color:var(--ink)"><input type="checkbox" id="iDup" style="width:auto"> Gravar mesmo assim</label></p>'}})}
+function renderImp(){
+  var h='',novas={},ns=0,ss=0;
+  IMP.rows.forEach(function(r,i){
+    var c=candidatas(r),op='<option value="N"'+(r.tipo==='N'?' selected':'')+'>Nova ordem</option>';
+    c.forEach(function(o){op+='<option value="'+o.pid+'"'+(String(o.pid)===r.tipo?' selected':'')+'>Saída da ordem '+o.g+' ('+o.qtd+')</option>'});
+    var res='<span class="tag">—</span>';
+    if(r.tipo!=='N'){ss++;var o=IMP.opens.filter(function(x){return String(x.pid)===r.tipo})[0],q=num(r.qtd),p=num(r.preco);
+      if(o&&q>0&&p>=0){var lu=(o.lado==='V'?o.valor-p:p-o.valor)*q;res='<b class="'+(lu>=0?'pos':'neg')+'">'+money(lu)+'</b>'}}
+    else{ns++;novas[r.grupo]=1}
+    h+='<tr><td><input data-i="'+i+'" data-f="ativo" value="'+esc(r.ativo)+'" style="min-width:96px"></td>'
+     +'<td><select data-i="'+i+'" data-f="lado"><option value="C"'+(r.lado==='C'?' selected':'')+'>Comprar</option><option value="V"'+(r.lado==='V'?' selected':'')+'>Vender</option></select></td>'
+     +'<td><input data-i="'+i+'" data-f="qtd" inputmode="numeric" value="'+esc(r.qtd)+'" style="min-width:70px"></td>'
+     +'<td><input data-i="'+i+'" data-f="preco" inputmode="decimal" value="'+esc(r.preco)+'" style="min-width:70px"></td>'
+     +'<td><input data-i="'+i+'" data-f="strike" inputmode="decimal" value="'+esc(r.strike)+'" style="min-width:70px"></td>'
+     +'<td><select data-i="'+i+'" data-f="tipo">'+op+'</select></td>'
+     +'<td><input data-i="'+i+'" data-f="grupo" type="number" min="1" value="'+esc(r.tipo==='N'?r.grupo:'')+'"'+(r.tipo==='N'?'':' disabled')+' style="width:64px"></td>'
+     +'<td class="n">'+res+'</td>'
+     +'<td><button class="sec" type="button" data-del="'+i+'" aria-label="Remover linha">✕</button></td></tr>'});
+  $('iT').innerHTML=h||'<tr><td colspan="9" class="vazio">Nenhuma linha.</td></tr>';
+  $('iR').textContent=Object.keys(novas).length+' ordem(ns) nova(s) com '+ns+' perna(s) · '+ss+' saída(s) de posição aberta'}
+function impMudou(e){
+  var el=e.target,f=el.dataset&&el.dataset.f;if(!f)return;
+  var i=+el.dataset.i,r=IMP.rows[i];iErr('');
+  if(f==='ativo'){r.ativo=el.value.trim().toUpperCase();r.k=chaveGrupo(r.ativo)}else r[f]=el.value;
+  if(f==='ativo'||f==='lado'||f==='qtd'||f==='tipo'){
+    if(f!=='tipo')r.tipo=autoTipo(r,i);
+    if(r.tipo==='N'&&!r.grupo){var m=0;IMP.rows.forEach(function(x){if(x.tipo==='N'&&x.grupo&&x.k===r.k)m=x.grupo});r.grupo=m||(IMP.rows.reduce(function(a,x){return Math.max(a,+x.grupo||0)},0)+1)}
+    renderImp()}
+  else if(f==='preco')renderImp()}
+function impConfirma(){
+  if(!sb)return;iErr('');
+  var nota=$('iN').value.trim(),d=$('iD').value;
+  if(!d){iErr('Informe a data do pregão.');return}
+  if(!IMP.rows.length){iErr('Não há linhas para gravar.');return}
+  var novas=[],saidas=[],usados={},err='';
+  IMP.rows.forEach(function(r,i){
+    if(err)return;var n=i+1,q=num(r.qtd),p=num(r.preco),kT=String(r.strike).trim(),k=kT===''?null:num(kT);
+    if(!/^[A-Z0-9]{4,10}$/.test(r.ativo))err='Linha '+n+': ativo inválido.';
+    else if(!(q>0)||Math.floor(q)!==q)err='Linha '+n+': quantidade inválida.';
+    else if(!(p>=0))err='Linha '+n+': preço inválido.';
+    else if(k!==null&&!(k>0))err='Linha '+n+': strike inválido.';
+    else if(r.tipo==='N'){var g=parseInt(r.grupo,10);if(!(g>=1))err='Linha '+n+': informe o número da ordem (grupo).';else novas.push({g:g,ativo:r.ativo,lado:r.lado,qtd:q,preco:p,strike:k})}
+    else{var o=IMP.opens.filter(function(x){return String(x.pid)===r.tipo})[0];
+      if(!o)err='Linha '+n+': a perna escolhida não está mais aberta.';
+      else if(usados[o.pid])err='Linha '+n+': a mesma perna foi escolhida duas vezes.';
+      else if(o.qtd!==q)err='Linha '+n+': a saída tem quantidade diferente da perna aberta ('+o.qtd+'). Ajuste ou trate como nova ordem.';
+      else{usados[o.pid]=1;saidas.push({pid:o.pid,ativo:r.ativo,preco:p})}}});
+  if(err){iErr(err);return}
+  $('iS').disabled=true;
+  var dupP=nota?sb.from('ordens').select('id').eq('nota',nota).eq('data_pregao',d):Promise.resolve({data:[]});
+  dupP.then(function(x){
+    if(x.data&&x.data.length&&!($('iDup')&&$('iDup').checked)){
+      checaDup();iErr('Esta nota já existe no banco. Marque "Gravar mesmo assim" para continuar.');$('iS').disabled=false;return}
+    impGrava(nota,d,novas,saidas)})}
+function impGrava(nota,d,novas,saidas){
+  var G={},ids=[];novas.forEach(function(l){if(!G[l.g]){G[l.g]=[];ids.push(l.g)}G[l.g].push(l)});
+  ids.sort(function(a,b){return a-b});
+  var criadas=[],atual=[],p=Promise.resolve();
+  ids.forEach(function(g){p=p.then(function(){return sb.from('ordens').insert({data_pregao:d,nota:nota||null}).select('id').single()}).then(function(o){
+    if(o.error)throw new Error(o.error.message);var id=o.data.id;criadas.push(id);
+    return sb.from('pernas').insert(G[g].map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.preco,strike:l.strike}}))}).then(function(x){if(x.error)throw new Error(x.error.message)})});
+  saidas.forEach(function(s){p=p.then(function(){return sb.from('pernas').update({preco_saida:s.preco}).eq('id',s.pid).is('preco_saida',null).select('id')}).then(function(x){
+    if(x.error)throw new Error(x.error.message);
+    if(!x.data||!x.data.length)throw new Error('a perna de '+s.ativo+' já estava encerrada');atual.push(s.pid)})});
+  p.then(function(){iFecha();STAT='Nota '+(nota||'')+' importada: '+ids.length+' ordem(ns) nova(s), '+saidas.length+' saída(s)';carregar()}).catch(function(e){
+    var u=Promise.resolve();
+    atual.forEach(function(pid){u=u.then(function(){return sb.from('pernas').update({preco_saida:null}).eq('id',pid)})});
+    criadas.forEach(function(id){u=u.then(function(){return sb.from('pernas').delete().eq('ordem_id',id)}).then(function(){return sb.from('ordens').delete().eq('id',id)})});
+    u.then(function(){iErr('Não consegui gravar: '+e.message+'. Nada foi mantido no banco.');$('iS').disabled=false})})}
+function impAbre(file){
+  IMP.cancel=false;IMP.rows=[];
+  $('mImp').hidden=false;$('iBody').hidden=true;$('iPw').hidden=true;$('iS').hidden=true;$('iMsg').hidden=false;$('iMsg').textContent='Lendo o PDF…';iErr('');$('iAv').innerHTML='';$('iDupBox').innerHTML='';
+  lerPdf(file).then(function(pages){if(IMP.cancel)return;montaImp(parseNota(pages))}).catch(function(e){if(IMP.cancel)return;$('iMsg').hidden=false;$('iMsg').textContent='';iErr('Não consegui ler o PDF: '+(e&&e.message?e.message:e))})}
+$('bImp').onclick=function(){$('fPdf').click()};
+$('fPdf').onchange=function(){var f=this.files&&this.files[0];this.value='';if(f)impAbre(f)};
+$('iC').onclick=iFecha;
+$('mImp').onclick=function(e){if(e.target===this)iFecha()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mImp').hidden)iFecha()});
+$('iT').onchange=impMudou;
+$('iT').onclick=function(e){var b=e.target.closest('button[data-del]');if(!b)return;IMP.rows.splice(+b.dataset.del,1);renderImp()};
+$('iN').onchange=$('iD').onchange=checaDup;
+$('iS').onclick=impConfirma;
 
 var nConf=false;
 var LEG='<label>Ativo<input class="a" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="PETRL350"></label><label>C/V<select class="l"><option value="C">Comprar</option><option value="V">Vender</option></select></label><label>Qtd<input class="q" inputmode="numeric"></label><label>Preço<input class="p" inputmode="decimal"></label><label>Strike<input class="k" inputmode="decimal"></label><label>Saída<input class="s" inputmode="decimal" placeholder="opcional"></label><button class="sec x" type="button" aria-label="Remover perna">✕</button>';
