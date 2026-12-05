@@ -133,6 +133,13 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 .rc small{display:block;color:var(--mute);font-size:12px}
 .rc .rb{display:flex;gap:8px;flex-shrink:0}
 @media (max-width:720px){.rc{flex-direction:column;align-items:stretch}.rc .rb button{flex:1}}
+.pdc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--panel)}
+.pdc .oh label{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.pdc .oh input{width:auto}
+.pdc .nv{font-size:12px;color:var(--mute);margin:2px 0 6px}
+.pdc .ab{display:flex;gap:8px;margin-top:10px}.pdc .ab button{flex:1;min-height:38px;font-size:14px}
+.pdc .of b{font-size:15px}
+.pdv{border-style:dashed}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -154,7 +161,7 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 
 <div class="bar" id="login" hidden><label>E-mail<input id="lE" type="email" autocomplete="username" style="width:220px"></label><label>Senha<input id="lP" type="password" autocomplete="current-password" style="width:160px"></label><button id="lB">Entrar</button></div>
 
-<div class="seg" id="tabs"><button class="on" id="tb-ordens" data-t="ordens">Ordens</button><button id="tb-res" data-t="res">Resultado por ação</button><button id="tb-ab" data-t="ab">Não vencidas</button><button id="tb-var" data-t="var">Semana e mês</button><button id="tb-ac" data-t="ac">Ações</button></div>
+<div class="seg" id="tabs"><button class="on" id="tb-ordens" data-t="ordens">Ordens</button><button id="tb-res" data-t="res">Resultado por ação</button><button id="tb-ab" data-t="ab">Não vencidas</button><button id="tb-var" data-t="var">Semana e mês</button><button id="tb-ac" data-t="ac">Ações</button><button id="tb-pd" data-t="pd">Pendentes</button></div>
 <div class="pn" id="pn-ordens">
 <div class="sum">
   <div><b id="sOrd">0</b><span>ordens</span></div>
@@ -199,6 +206,13 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 <div style="margin-bottom:10px"><button id="acNova" hidden>Adicionar ação</button></div>
 <div class="tw" id="acTw"><table><thead><tr><th>Ativo</th><th class="n">Preço médio</th><th class="n">Qtd</th><th class="n">Total</th><th></th></tr></thead><tbody id="acT"><tr><td colspan="5" class="vazio">Entre para ver as ações.</td></tr></tbody></table></div>
 <div class="cards-m" id="acCards"></div></section>
+</div>
+<div class="pn" id="pn-pd" hidden>
+<div class="sum" id="pdK"></div>
+<p class="sub" style="margin:0 0 10px">Operações reconstruídas do histórico exportado do Profit (jul a dez/2026), só de opções. <b>Nada entra no painel até você aprovar.</b> Ao aprovar, a operação vira uma ordem já encerrada, com as datas de entrada e saída.</p>
+<div class="seg" id="pdSeg"><button class="on" data-f="todas" id="pf-todas">Todas</button><button data-f="fechada" id="pf-fechada">Fechadas</button><button data-f="vencida" id="pf-vencida">Vencidas</button></div>
+<div class="bar" id="pdBulk"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="checkbox" id="pdAll" style="width:auto"> Selecionar todas</label><button id="pdAp" type="button">Aprovar selecionadas</button><button class="sec" id="pdRj" type="button">Rejeitar selecionadas</button><span id="pdMsg" class="tag" style="display:none"></span></div>
+<div id="pdLista"></div>
 </div>
 </main>
 <div class="ov" id="mRc" hidden role="dialog" aria-modal="true" aria-labelledby="mRcT">
@@ -292,7 +306,7 @@ var CART=[['ABEV3',13.2],['PETR4',38.5],['VALE3',62.8],['ITUB4',33.4],['BBDC4',1
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 var HIST=CART.map(function(c,k){var R=rng(1000+k*37),p=[c[1]];for(var i=0;i<21;i++){var x=(R()-0.5)*0.07+(R()-0.5)*0.01;p.unshift(p[0]/(1+x))}return {t:c[0],p:p}});
 function pct(v){return (v>=0?'+':'')+f2(v*100)+'%'}
-function grupos(){var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});return ids.map(function(g){return G[g]})}
+function grupos(){var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});ids.sort(function(a,b){return G[a][0].t-G[b][0].t||a-b});return ids.map(function(g){return G[g]})}
 function res(L){if(!L.every(function(l){return l.sv!=null}))return null;return custo(L).total+custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}})).total}
 
 function cardOrdem(g,L,c,fech,lu,extra){
@@ -336,11 +350,11 @@ function renderVar(){var ct={};orders.forEach(function(o){ct[raiz(o.ativo)]=1});
   var srt=rows.slice().sort(function(a,b){return b[per]-a[per]}),nm=function(r){return {n:r.n+(r.c?' ●':''),v:r[per]}};
   $('vU').innerHTML=bars(srt.slice(0,5).map(nm),pct);$('vD').innerHTML=bars(srt.slice(-5).reverse().map(nm),pct);
   $('vT').innerHTML=srt.map(function(r){return '<tr><td><b>'+r.n+'</b></td><td class="n">'+f2(r.pr)+'</td><td class="n '+(r.s>=0?'pos':'neg')+'">'+pct(r.s)+'</td><td class="n '+(r.m>=0?'pos':'neg')+'">'+pct(r.m)+'</td><td>'+(r.c?'<span class="tag">● em carteira</span>':'')+'</td></tr>'}).join('')}
-function show(t){tab=t;['ordens','res','ab','var','ac'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
+function show(t){tab=t;['ordens','res','ab','var','ac','pd'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
 var FILT='todas';
 function render(){
   var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});
-  ids.reverse();var tot=0,luc=0,enc=0,ac=0,h='',hc='';
+  ids.sort(function(a,b){return G[b][0].t-G[a][0].t||b-a});var tot=0,luc=0,enc=0,ac=0,h='',hc='';
   ids.forEach(function(g){var L=G[g],c=custo(L);tot+=c.total;var hB=h,hcB=hc;
     var fech=L.every(function(l){return l.sv!=null}),cs=null,lu=0;
     if(fech){cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}}));lu=c.total+cs.total;luc+=lu;enc++;if(lu>0)ac++}
@@ -382,8 +396,8 @@ function carregar(){if(!sb)return;
   sb.from('ordens').select('id,data_pregao,pernas(id,pos,ativo,lado,qtd,preco,strike,preco_saida)').order('id').then(function(r){
     if(r.error){STAT='Erro ao ler o banco: '+r.error.message;render();return}
     DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida}})}});
-    STAT='Supabase conectado · '+r.data.length+' ordens';rebuild();carregarAcoes();carregarRecebidas()})}
-function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas()}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+    STAT='Supabase conectado · '+r.data.length+' ordens';rebuild();carregarAcoes();carregarRecebidas();pdLoad()})}
+function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas();PEND=[];pdRender()}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
 
 var NUMBR='\\d{1,3}(?:\\.\\d{3})*,\\d{2}';
 function brNum(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
@@ -645,6 +659,81 @@ $('mRc').onclick=function(e){
   if(b.dataset.ig){var id=+b.dataset.ig;b.disabled=true;
     sb.from('notas_recebidas').update({status:'ignorada'}).eq('id',id).then(function(x){if(x.error){$('rcE').textContent='Não consegui ignorar: '+x.error.message;b.disabled=false;return}carregarRecebidas()})}};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mRc').hidden)$('mRc').hidden=true});
+
+var PEND=[],PDF='todas',SEL={},PDC={ap:null,bulkAp:false,bulkRj:false},PDT=null;
+function pdD(s){var p=String(s).split('-');return p[2]+'/'+p[1]+'/'+p[0].slice(2)}
+function pdLegRes(l){return (l[1]==='C'?(+l[4])-(+l[3]):(+l[3])-(+l[4]))*l[2]}
+function pdMsg(t){var e=$('pdMsg');e.textContent=t||'';e.style.display=t?'inline-block':'none'}
+function pdVis(){return PEND.filter(function(o){return PDF==='todas'||o.tipo===PDF})}
+function pdSelIds(){return pdVis().filter(function(o){return SEL[o.id]}).map(function(o){return o.id})}
+function pdReset(){PDC={ap:null,bulkAp:false,bulkRj:false};if(PDT){clearTimeout(PDT);PDT=null}}
+function pdArm(){if(PDT)clearTimeout(PDT);PDT=setTimeout(function(){PDC={ap:null,bulkAp:false,bulkRj:false};pdRender()},7000)}
+function pdLoad(){
+  if(!sb)return;
+  sb.from('historico_pendente').select('id,chave,tipo,raiz,data_entrada,data_saida,resultado,pernas').eq('status','pendente').order('data_saida',{ascending:false}).order('id',{ascending:false}).limit(1000).then(function(r){
+    if(r.error){PEND=[];$('pdLista').innerHTML='<p class="er">Não consegui ler os pendentes: '+esc(r.error.message)+'</p>';return}
+    PEND=r.data||[];var ok={};PEND.forEach(function(o){ok[o.id]=1});Object.keys(SEL).forEach(function(k){if(!ok[k])delete SEL[k]});pdRender()})}
+function pdRender(){
+  var f=PEND.filter(function(o){return o.tipo==='fechada'}),v=PEND.filter(function(o){return o.tipo==='vencida'});
+  var sf=f.reduce(function(a,o){return a+ +o.resultado},0),sv=v.reduce(function(a,o){return a+ +o.resultado},0);
+  $('tb-pd').textContent=PEND.length?'Pendentes ('+PEND.length+')':'Pendentes';
+  $('pf-todas').textContent='Todas ('+PEND.length+')';$('pf-fechada').textContent='Fechadas ('+f.length+')';$('pf-vencida').textContent='Vencidas ('+v.length+')';
+  ['todas','fechada','vencida'].forEach(function(k){$('pf-'+k).className=k===PDF?'on':''});
+  $('pdK').innerHTML='<div><b>'+PEND.length+'</b><span>aguardando sua revisão</span></div><div><b class="'+(sf>=0?'pos':'neg')+'">'+money(sf)+'</b><span>resultado das '+f.length+' fechadas</span></div><div><b class="'+(sv>=0?'pos':'neg')+'">'+money(sv)+'</b><span>prêmio das '+v.length+' vencidas</span></div>';
+  var vis=pdVis(),h='';
+  vis.forEach(function(o){
+    var venc=o.tipo==='vencida',legs=o.pernas,t=+o.resultado;
+    h+='<div class="pdc'+(venc?' pdv':'')+'"><div class="oh"><label><input type="checkbox" data-sel="'+o.id+'"'+(SEL[o.id]?' checked':'')+'><b>'+esc(o.raiz)+' · '+pdD(o.data_entrada)+' → '+pdD(o.data_saida)+'</b></label><span class="tag">'+(venc?'vencida':'fechada')+'</span></div>';
+    if(venc)h+='<div class="nv">Venceu sem venda registrada. A proposta é saída a 0,00 (virou pó). Se foi exercida, o resultado real é outro.</div>';
+    legs.forEach(function(l){var r=pdLegRes(l),pt=r/l[2];
+      h+='<div class="ol"><span class="'+(l[1]==='C'?'bc':'bv')+'">'+l[1]+'</span><span class="oa">'+esc(l[0])+'<small>entrada '+f2(+l[3])+' ('+pdD(l[5])+') → saída '+f2(+l[4])+' ('+pdD(l[6])+')</small></span><span class="oq">'+Number(l[2]).toLocaleString('pt-BR')+'<small><b class="'+(pt>=0?'pos':'neg')+'">'+(pt>=0?'+':'')+f2(pt)+' pts</b><br>'+(r>=0?'+':'')+money(r)+'</small></span></div>'});
+    h+='<div class="of"><span>Resultado<br><b class="'+(t>=0?'pos':'neg')+'">'+(t>=0?'+':'')+money(t)+'</b></span><span class="tag">'+legs.length+' perna'+(legs.length>1?'s':'')+'</span></div>';
+    h+='<div class="ab"><button type="button" data-ap="'+o.id+'"'+(PDC.ap===o.id?'':' class="sec"')+'>'+(PDC.ap===o.id?'Confirmar aprovação':'Aprovar')+'</button><button class="sec" type="button" data-rj="'+o.id+'">Rejeitar</button></div></div>'});
+  $('pdLista').innerHTML=h||'<p class="vazio">'+(PEND.length?'Nenhuma operação neste filtro.':'Nada pendente. As operações aprovadas já estão nas abas Ordens e Resultado.')+'</p>';
+  var ids=pdSelIds(),tot=vis.filter(function(o){return SEL[o.id]}).reduce(function(a,o){return a+ +o.resultado},0);
+  $('pdAll').checked=!!vis.length&&ids.length===vis.length;
+  $('pdAp').textContent=PDC.bulkAp?'Confirmar: aprovar '+ids.length+' ('+money(tot)+')':'Aprovar selecionadas'+(ids.length?' ('+ids.length+')':'');
+  $('pdRj').textContent=PDC.bulkRj?'Confirmar: rejeitar '+ids.length:'Rejeitar selecionadas'+(ids.length?' ('+ids.length+')':'')}
+function pdAprovarUm(op){
+  return sb.from('historico_pendente').update({status:'aprovada'}).eq('id',op.id).eq('status','pendente').select('id').then(function(r){
+    if(r.error)throw new Error(r.error.message);
+    if(!r.data||!r.data.length)return {pulou:true};
+    var oid=null;
+    return sb.from('ordens').insert({data_pregao:op.data_entrada,nota:'Histórico Profit '+op.chave}).select('id').single().then(function(o){
+      if(o.error)throw new Error(o.error.message);
+      oid=o.data.id;
+      return sb.from('pernas').insert(op.pernas.map(function(l,i){return {ordem_id:oid,pos:i+1,ativo:l[0],lado:l[1],qtd:l[2],preco:l[3],strike:null,preco_saida:l[4],data_saida:l[6]}}))
+    }).then(function(p){if(p.error)throw new Error(p.error.message);return {ok:true}}).catch(function(e){
+      var u=Promise.resolve();
+      if(oid)u=u.then(function(){return sb.from('pernas').delete().eq('ordem_id',oid)}).then(function(){return sb.from('ordens').delete().eq('id',oid)});
+      return u.then(function(){return sb.from('historico_pendente').update({status:'pendente'}).eq('id',op.id)}).then(function(){throw e})})})}
+function pdAprovar(ids){
+  var lista=PEND.filter(function(o){return ids.indexOf(o.id)>=0}),res={ok:0,pulou:0,falhas:[]},p=Promise.resolve(),n=0;
+  $('pdAp').disabled=true;$('pdRj').disabled=true;
+  lista.forEach(function(op){p=p.then(function(){n++;pdMsg('Gravando '+n+' de '+lista.length+'…');return pdAprovarUm(op)}).then(function(r){if(r.pulou)res.pulou++;else res.ok++}).catch(function(e){res.falhas.push(op.chave+': '+e.message)})});
+  return p.then(function(){
+    $('pdAp').disabled=false;$('pdRj').disabled=false;pdReset();
+    pdMsg(res.ok+' aprovada(s)'+(res.pulou?', '+res.pulou+' já tratada(s)':'')+(res.falhas.length?', '+res.falhas.length+' com erro (nada foi mantido nelas): '+res.falhas.join(' | '):''));
+    SEL={};carregar();pdLoad()})}
+function pdRejeitar(ids){
+  $('pdAp').disabled=true;$('pdRj').disabled=true;
+  return sb.from('historico_pendente').update({status:'rejeitada'}).in('id',ids).eq('status','pendente').select('id').then(function(r){
+    $('pdAp').disabled=false;$('pdRj').disabled=false;pdReset();
+    if(r.error){pdMsg('Não consegui rejeitar: '+r.error.message);pdRender();return}
+    pdMsg((r.data||[]).length+' rejeitada(s)');ids.forEach(function(i){delete SEL[i]});pdLoad()})}
+$('pdSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;PDF=b.dataset.f;pdReset();pdMsg('');pdRender()};
+$('pdAll').onchange=function(){var on=this.checked;pdVis().forEach(function(o){if(on)SEL[o.id]=1;else delete SEL[o.id]});pdReset();pdRender()};
+$('pdLista').onchange=function(e){var c=e.target.closest('input[data-sel]');if(!c)return;if(c.checked)SEL[c.dataset.sel]=1;else delete SEL[c.dataset.sel];pdReset();pdRender()};
+$('pdLista').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ap){var id=+b.dataset.ap;if(PDC.ap!==id){pdReset();PDC.ap=id;pdArm();pdRender();return}pdReset();pdAprovar([id]);return}
+  if(b.dataset.rj){pdReset();pdRejeitar([+b.dataset.rj])}};
+$('pdAp').onclick=function(){var ids=pdSelIds();if(!ids.length){pdMsg('Marque as operações que quer aprovar.');return}
+  if(!PDC.bulkAp){pdReset();PDC.bulkAp=true;pdArm();pdMsg('');pdRender();return}
+  pdReset();pdAprovar(ids)};
+$('pdRj').onclick=function(){var ids=pdSelIds();if(!ids.length){pdMsg('Marque as operações que quer rejeitar.');return}
+  if(!PDC.bulkRj){pdReset();PDC.bulkRj=true;pdArm();pdMsg('');pdRender();return}
+  pdReset();pdRejeitar(ids)};
 
 var nConf=false;
 var LEG='<label>Ativo<input class="a" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="PETRL350"></label><label>C/V<select class="l"><option value="C">Comprar</option><option value="V">Vender</option></select></label><label>Qtd<input class="q" inputmode="numeric"></label><label>Preço<input class="p" inputmode="decimal"></label><label>Strike<input class="k" inputmode="decimal"></label><label>Saída<input class="s" inputmode="decimal" placeholder="opcional"></label><button class="sec x" type="button" aria-label="Remover perna">✕</button>';
