@@ -105,7 +105,7 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
   #login label{width:100%}#login input{width:100%!important}#login button{width:100%}
   .seg{display:flex;flex-wrap:wrap;max-width:100%}
   .seg button{white-space:nowrap;padding:10px 12px;flex:1 1 auto}
-  #twAb{display:none!important}
+  #twAb,#biTw{display:none!important}
   .cmp th,.cmp td{padding:8px 6px;font-size:14px}
   .fbar .seg{width:100%;flex-wrap:nowrap}.fbar .seg button{padding:10px 6px;font-size:14px}
   .sum{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
@@ -140,6 +140,10 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 .pdc .ab{display:flex;gap:8px;margin-top:10px}.pdc .ab button{flex:1;min-height:38px;font-size:14px}
 .pdc .of b{font-size:15px}
 .pdv{border-style:dashed}
+svg.bi{width:100%;height:auto;display:block}
+.lgd{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}.lgd i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+details.inf{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -161,7 +165,7 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 
 <div class="bar" id="login" hidden><label>E-mail<input id="lE" type="email" autocomplete="username" style="width:220px"></label><label>Senha<input id="lP" type="password" autocomplete="current-password" style="width:160px"></label><button id="lB">Entrar</button></div>
 
-<div class="seg" id="tabs"><button class="on" id="tb-ordens" data-t="ordens">Ordens</button><button id="tb-res" data-t="res">Resultado por ação</button><button id="tb-ab" data-t="ab">Não vencidas</button><button id="tb-var" data-t="var">Semana e mês</button><button id="tb-ac" data-t="ac">Ações</button><button id="tb-pd" data-t="pd">Pendentes</button></div>
+<div class="seg" id="tabs"><button class="on" id="tb-ordens" data-t="ordens">Ordens</button><button id="tb-res" data-t="res">Resultado por ação</button><button id="tb-ab" data-t="ab">Não vencidas</button><button id="tb-var" data-t="var">Semana e mês</button><button id="tb-ac" data-t="ac">Ações</button><button id="tb-bi" data-t="bi">BI</button><button id="tb-pd" data-t="pd">Pendentes</button></div>
 <div class="pn" id="pn-ordens">
 <div class="sum">
   <div><b id="sOrd">0</b><span>ordens</span></div>
@@ -213,6 +217,22 @@ td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-t
 <div class="seg" id="pdSeg"><button class="on" data-f="todas" id="pf-todas">Todas</button><button data-f="fechada" id="pf-fechada">Fechadas</button><button data-f="vencida" id="pf-vencida">Vencidas</button></div>
 <div class="bar" id="pdBulk"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px"><input type="checkbox" id="pdAll" style="width:auto"> Selecionar todas</label><button id="pdAp" type="button">Aprovar selecionadas</button><button class="sec" id="pdRj" type="button">Rejeitar selecionadas</button><span id="pdMsg" class="tag" style="display:none"></span></div>
 <div id="pdLista"></div>
+</div>
+<div class="pn" id="pn-bi" hidden>
+<div class="sum" id="biK"></div>
+<section><h2>Evolução do custo das entradas</h2>
+<p class="sub" style="margin:0 0 6px">Por mês de entrada: o que você <b>recebeu</b> nas vendas de opções (verde) e o que <b>pagou</b> nas compras (vermelho). O custo líquido é a diferença entre os dois.</p>
+<div id="biC1"></div><div class="lgd"><span><i style="background:var(--gain)"></i>Crédito (vendas)</span><span><i style="background:var(--loss)"></i>Débito (compras)</span></div></section>
+<section style="margin-top:16px"><h2>Resultado realizado por mês</h2><p class="sub" style="margin:0 0 6px">Por mês de saída, somando o resultado de cada perna encerrada. Inclui opções que venceram sem valor.</p><div id="biC2"></div></section>
+<section style="margin-top:16px"><h2>Resultado acumulado</h2><div id="biC3"></div></section>
+<section style="margin-top:16px"><h2>Mês a mês</h2>
+<div class="tw" id="biTw"><table><thead><tr><th>Mês</th><th class="n">Ordens</th><th class="n">Crédito</th><th class="n">Débito</th><th class="n">Custo líquido</th><th class="n">Resultado</th><th class="n">Virou pó</th><th class="n">Acumulado</th></tr></thead><tbody id="biT"></tbody></table></div>
+<div class="cards-m" id="biCards"></div></section>
+<details class="inf"><summary>Como o custo da entrada é calculado</summary>
+<p>Para cada ordem, somam-se as pernas de entrada: vendas entram com sinal positivo (você recebeu o prêmio) e compras com sinal negativo (você pagou). Cada perna vale <b>quantidade × preço de entrada</b>.</p>
+<p><b>Custo líquido</b> = prêmios recebidos − prêmios pagos. Positivo é crédito, negativo é débito. Por opção, divide-se o total pela quantidade da primeira perna.</p>
+<p>Exemplo: vendeu 1.000 a 1,62 e comprou 1.000 a 1,07. Crédito de R$ 1.620, débito de R$ 1.070, custo líquido de +R$ 550, ou 0,55 por opção.</p>
+<p>O valor é bruto: não desconta corretagem, emolumentos nem IR.</p></details>
 </div>
 </main>
 <div class="ov" id="mRc" hidden role="dialog" aria-modal="true" aria-labelledby="mRcT">
@@ -350,7 +370,7 @@ function renderVar(){var ct={};orders.forEach(function(o){ct[raiz(o.ativo)]=1});
   var srt=rows.slice().sort(function(a,b){return b[per]-a[per]}),nm=function(r){return {n:r.n+(r.c?' ●':''),v:r[per]}};
   $('vU').innerHTML=bars(srt.slice(0,5).map(nm),pct);$('vD').innerHTML=bars(srt.slice(-5).reverse().map(nm),pct);
   $('vT').innerHTML=srt.map(function(r){return '<tr><td><b>'+r.n+'</b></td><td class="n">'+f2(r.pr)+'</td><td class="n '+(r.s>=0?'pos':'neg')+'">'+pct(r.s)+'</td><td class="n '+(r.m>=0?'pos':'neg')+'">'+pct(r.m)+'</td><td>'+(r.c?'<span class="tag">● em carteira</span>':'')+'</td></tr>'}).join('')}
-function show(t){tab=t;['ordens','res','ab','var','ac','pd'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
+function show(t){tab=t;['ordens','res','ab','var','ac','pd','bi'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
 var FILT='todas';
 function render(){
   var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});
@@ -385,7 +405,7 @@ function render(){
   var sr=$('sRes');sr.textContent=money(tot);sr.className=tot>=0?'pos':'neg';
   var sl=$('sLuc');sl.textContent=money(luc);sl.className=luc>=0?'pos':'neg';
   $('dot').className='dot';$('stTxt').textContent=STAT;
-  renderRes();renderAb();renderVar();syncTsc()}
+  renderRes();renderAb();renderVar();renderBI();syncTsc()}
 $('abSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;$('abOrd').hidden=v!=='ord';$('abPos').hidden=v!=='pos';[].forEach.call(this.children,function(x){x.className=x===b?'on':''})};
 $('fSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;FILT=b.dataset.f;render()};
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b)show(b.dataset.t)};
@@ -393,9 +413,9 @@ $('perSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;pe
 function rebuild(){orders=[];seq=0;Object.keys(DOCS).sort(function(a,b){return DOCS[a].g-DOCS[b].g}).forEach(function(k){var d=DOCS[k];(d.legs||[]).forEach(function(l){orders.push({id:++seq,g:d.g,t:d.t,ativo:l.ativo,lado:l.lado,qtd:l.qtd,valor:l.valor,strike:l.strike==null?null:l.strike,spot:d.spot==null?null:d.spot,sv:l.sv==null?null:l.sv})})});lastG=null;render()}
 var CFG={url:'https://dlymetrkmrnqmpihcqpi.supabase.co',key:'sb_publishable_rYpshdCYO3kYW2LvAdBpeg_5HM-jEMC'},sb=null;
 function carregar(){if(!sb)return;
-  sb.from('ordens').select('id,data_pregao,pernas(id,pos,ativo,lado,qtd,preco,strike,preco_saida)').order('id').then(function(r){
+  sb.from('ordens').select('id,data_pregao,pernas(id,pos,ativo,lado,qtd,preco,strike,preco_saida,data_entrada,data_saida)').order('id').then(function(r){
     if(r.error){STAT='Erro ao ler o banco: '+r.error.message;render();return}
-    DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida}})}});
+    DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida,de:p.data_entrada||null,ds:p.data_saida||null}})}});
     STAT='Supabase conectado · '+r.data.length+' ordens';rebuild();carregarAcoes();carregarRecebidas();pdLoad()})}
 function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas();PEND=[];pdRender()}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
 
@@ -734,6 +754,64 @@ $('pdAp').onclick=function(){var ids=pdSelIds();if(!ids.length){pdMsg('Marque as
 $('pdRj').onclick=function(){var ids=pdSelIds();if(!ids.length){pdMsg('Marque as operações que quer rejeitar.');return}
   if(!PDC.bulkRj){pdReset();PDC.bulkRj=true;pdArm();pdMsg('');pdRender();return}
   pdReset();pdRejeitar(ids)};
+
+var MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function mLab(k){var p=k.split('-');return MN[+p[1]-1]+'/'+p[0].slice(2)}
+function biDados(){
+  var M={};function g(k){return M[k]||(M[k]={k:k,ord:{},cred:0,deb:0,res:0,po:0,fech:0,gan:0,per:0})}
+  var abertas=0;
+  Object.keys(DOCS).forEach(function(key){var d=DOCS[key],L=d.legs||[];if(!L.length)return;
+    var minE=null,maxS=null,allClosed=true,resOrd=0;
+    L.forEach(function(l){var de=l.de||new Date(d.t).toISOString().slice(0,10);
+      if(!minE||de<minE)minE=de;
+      var m=g(de.slice(0,7)),v=l.qtd*l.valor;if(l.lado==='V')m.cred+=v;else m.deb+=v;
+      if(l.sv==null){allClosed=false}
+      else{var r=(l.lado==='V'?l.valor-l.sv:l.sv-l.valor)*l.qtd;resOrd+=r;var ds=l.ds||de;if(!maxS||ds>maxS)maxS=ds;var mm=g(ds.slice(0,7));mm.res+=r;if(l.sv===0)mm.po+=r}});
+    g(minE.slice(0,7)).ord[key]=1;
+    if(allClosed){var mo=g(maxS.slice(0,7));mo.fech++;if(resOrd>0)mo.gan++;else mo.per++}else abertas++});
+  var ks=Object.keys(M).sort();if(!ks.length)return {rows:[],abertas:0};
+  var rows=[],a=ks[0].split('-'),b=ks[ks.length-1].split('-'),y=+a[0],mo=+a[1];
+  while(y<+b[0]||(y===+b[0]&&mo<=+b[1])){var k=y+'-'+('0'+mo).slice(-2),m=M[k]||g(k);rows.push(m);mo++;if(mo>12){mo=1;y++}}
+  var ac=0;rows.forEach(function(r){r.n=Object.keys(r.ord).length;r.liq=r.cred-r.deb;ac+=r.res;r.acum=ac});
+  return {rows:rows,abertas:abertas}}
+function biBars(rows,series){
+  var W=600,H=210,pt=14,pb=26,pl=8,pr=8,n=rows.length,all=[];
+  rows.forEach(function(r){series.forEach(function(s){all.push(r[s.k])})});
+  var mx=Math.max.apply(0,all.concat([0])),mn=Math.min.apply(0,all.concat([0])),span=(mx-mn)||1;
+  var y=function(v){return pt+(mx-v)/span*(H-pt-pb)},y0=y(0),gw=(W-pl-pr)/n,bw=Math.min(30,gw*0.78/series.length);
+  var s='<svg viewBox="0 0 '+W+' '+H+'" class="bi" role="img" aria-label="Gráfico mensal"><line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y0+'" y2="'+y0+'" stroke="var(--line)"/>';
+  rows.forEach(function(r,i){var cx=pl+gw*i+gw/2;
+    series.forEach(function(sr,j){var v=r[sr.k],x=cx-(bw*series.length)/2+bw*j,yy=y(v),top=Math.min(yy,y0),hh=Math.abs(yy-y0),fill=(sr.neg&&v<0)?sr.neg:sr.c;
+      s+='<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+(bw-2).toFixed(1)+'" height="'+Math.max(hh,v?1:0).toFixed(1)+'" rx="2" fill="'+fill+'"><title>'+mLab(r.k)+': '+money(v)+'</title></rect>'});
+    s+='<text x="'+cx.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+mLab(r.k)+'</text>'});
+  return s+'</svg>'}
+function biLinha(rows,k){
+  var W=600,H=210,pt=14,pb=26,pl=8,pr=8,n=rows.length,v=rows.map(function(r){return r[k]});
+  var mx=Math.max.apply(0,v.concat([0])),mn=Math.min.apply(0,v.concat([0])),span=(mx-mn)||1,gw=(W-pl-pr)/n;
+  var y=function(x){return pt+(mx-x)/span*(H-pt-pb)},X=function(i){return pl+gw*i+gw/2};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" class="bi" role="img" aria-label="Resultado acumulado"><line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--line)"/>';
+  if(n>1)s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="'+v.map(function(x,i){return X(i).toFixed(1)+','+y(x).toFixed(1)}).join(' ')+'"/>';
+  rows.forEach(function(r,i){s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+y(v[i]).toFixed(1)+'" r="3.5" fill="var(--accent)"><title>'+mLab(r.k)+': '+money(v[i])+'</title></circle><text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+mLab(r.k)+'</text>'});
+  return s+'</svg>'}
+function renderBI(){
+  if(!$('pn-bi'))return;
+  var D=biDados(),rows=D.rows;
+  if(!rows.length){$('biK').innerHTML='';$('biC1').innerHTML=$('biC2').innerHTML=$('biC3').innerHTML='<p class="vazio">Sem dados para o BI ainda.</p>';$('biT').innerHTML='';$('biCards').innerHTML='';return}
+  var tr=0,tf=0,tg=0,tp=0,tl=0,tn=0;rows.forEach(function(r){tr+=r.res;tf+=r.fech;tg+=r.gan;tp+=r.per;tl+=r.liq;tn+=r.n});
+  $('biK').innerHTML='<div><b class="'+(tr>=0?'pos':'neg')+'">'+money(tr)+'</b><span>resultado realizado</span></div><div><b>'+(tg+tp?Math.round(tg/(tg+tp)*100)+'%':'—')+'</b><span>acerto ('+tg+' de '+(tg+tp)+' ordens)</span></div><div><b>'+tn+'</b><span>ordens lançadas no período</span></div><div><b class="'+(tl>=0?'pos':'neg')+'">'+money(tl)+'</b><span>custo líquido das entradas</span></div><div><b>'+D.abertas+'</b><span>ordens ainda em aberto</span></div>';
+  $('biC1').innerHTML=biBars(rows,[{k:'cred',c:'var(--gain)'},{k:'deb',c:'var(--loss)'}]);
+  $('biC2').innerHTML=biBars(rows,[{k:'res',c:'var(--gain)',neg:'var(--loss)'}]);
+  $('biC3').innerHTML=biLinha(rows,'acum');
+  var h='',hc='';
+  rows.slice().reverse().forEach(function(r){
+    h+='<tr><td><b>'+mLab(r.k)+'</b></td><td class="n">'+r.n+'</td><td class="n">'+money(r.cred)+'</td><td class="n">'+money(r.deb)+'</td><td class="n"><b class="'+(r.liq>=0?'pos':'neg')+'">'+money(r.liq)+'</b></td><td class="n"><b class="'+(r.res>=0?'pos':'neg')+'">'+money(r.res)+'</b></td><td class="n">'+(r.po?money(r.po):'—')+'</td><td class="n">'+money(r.acum)+'</td></tr>';
+    hc+='<div class="oc"><div class="oh"><b>'+mLab(r.k)+'</b><span class="tag">'+r.n+' ordens abertas</span></div>'
+      +'<div class="ol"><span class="oa">Crédito (vendas)<small>prêmios recebidos</small></span><span class="oq">'+money(r.cred)+'</span></div>'
+      +'<div class="ol"><span class="oa">Débito (compras)<small>prêmios pagos</small></span><span class="oq">'+money(r.deb)+'</span></div>'
+      +'<div class="ol"><span class="oa">Custo líquido da entrada</span><span class="oq"><b class="'+(r.liq>=0?'pos':'neg')+'">'+money(r.liq)+'</b></span></div>'
+      +'<div class="ol"><span class="oa">Resultado das saídas<small>'+(r.po?'virou pó: '+money(r.po):'sem opções vencidas')+'</small></span><span class="oq"><b class="'+(r.res>=0?'pos':'neg')+'">'+money(r.res)+'</b></span></div>'
+      +'<div class="of"><span>Acumulado</span><b class="'+(r.acum>=0?'pos':'neg')+'">'+money(r.acum)+'</b></div></div>'});
+  $('biT').innerHTML=h;$('biCards').innerHTML=hc}
 
 var nConf=false;
 var LEG='<label>Ativo<input class="a" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="PETRL350"></label><label>C/V<select class="l"><option value="C">Comprar</option><option value="V">Vender</option></select></label><label>Qtd<input class="q" inputmode="numeric"></label><label>Preço<input class="p" inputmode="decimal"></label><label>Strike<input class="k" inputmode="decimal"></label><label>Saída<input class="s" inputmode="decimal" placeholder="opcional"></label><button class="sec x" type="button" aria-label="Remover perna">✕</button>';
