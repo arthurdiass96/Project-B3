@@ -166,6 +166,7 @@ details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;
     <button class="sec" id="bLimpar" hidden>Sair</button></div>
 </div>
 
+<div class="av" id="demoBar" hidden><b>Modo demonstração.</b> Os dados desta conta são fictícios.</div>
 <div class="bar" id="rcBar" hidden><span id="rcTxt" style="flex:1"></span><button id="rcVer" type="button">Ver notas recebidas</button></div>
 
 <div class="bar" id="login" hidden><label>E-mail<input id="lE" type="email" autocomplete="username" style="width:220px"></label><label>Senha<input id="lP" type="password" autocomplete="current-password" style="width:160px"></label><button id="lB">Entrar</button></div>
@@ -445,13 +446,14 @@ $('fSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;FILT
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('perSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;per=b.dataset.p;[].forEach.call(this.children,function(x){x.className=x===b?'on':''});renderVar()};
 function rebuild(){orders=[];seq=0;Object.keys(DOCS).sort(function(a,b){return DOCS[a].g-DOCS[b].g}).forEach(function(k){var d=DOCS[k];(d.legs||[]).forEach(function(l){orders.push({id:++seq,g:d.g,t:d.t,ativo:l.ativo,lado:l.lado,qtd:l.qtd,valor:l.valor,strike:l.strike==null?null:l.strike,spot:d.spot==null?null:d.spot,sv:l.sv==null?null:l.sv})})});lastG=null;render()}
+var DEMO=false,DONO='arthurdiass96@gmail.com';function T(n){return DEMO?'demo_'+n:n}
 var CFG={url:'https://dlymetrkmrnqmpihcqpi.supabase.co',key:'sb_publishable_rYpshdCYO3kYW2LvAdBpeg_5HM-jEMC'},sb=null;
 function carregar(){if(!sb)return;
-  sb.from('ordens').select('id,data_pregao,pernas(id,pos,ativo,lado,qtd,preco,strike,preco_saida,data_entrada,data_saida)').order('id').then(function(r){
+  sb.from(T('ordens')).select('id,data_pregao,'+T('pernas')+'(id,pos,ativo,lado,qtd,preco,strike,preco_saida,data_entrada,data_saida)').order('id').then(function(r){
     if(r.error){STAT='Erro ao ler o banco: '+r.error.message;render();return}
-    DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida,de:p.data_entrada||null,ds:p.data_saida||null}})}});
+    DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:(o[T('pernas')]||[]).sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida,de:p.data_entrada||null,ds:p.data_saida||null}})}});
     STAT='Supabase conectado · '+r.data.length+' ordens';rebuild();carregarAcoes();carregarRecebidas();pdLoad();irLoad()})}
-function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas();PEND=[];pdRender();NC=[];VA=[];DP={};B3R=null;$('irB3s').hidden=true}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+function sessao(s){var on=!!s;DEMO=!!(s&&s.user&&String(s.user.email||'').toLowerCase()!==DONO);$('demoBar').hidden=!DEMO;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas();PEND=[];pdRender();NC=[];VA=[];DP={};B3R=null;$('irB3s').hidden=true}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
 
 var NUMBR='\\d{1,3}(?:\\.\\d{3})*,\\d{2}';
 function brNum(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
@@ -560,7 +562,7 @@ function montaImp(P){
 function checaDup(){
   var n=$('iN').value.trim(),d=$('iD').value;$('iDupBox').innerHTML='';IMP.dup=[];
   if(!n||!d||!sb)return;
-  sb.from('ordens').select('id').eq('nota',n).eq('data_pregao',d).then(function(x){
+  sb.from(T('ordens')).select('id').eq('nota',n).eq('data_pregao',d).then(function(x){
     if(x.data&&x.data.length){IMP.dup=x.data.map(function(o){return o.id});
       $('iDupBox').innerHTML='<p class="er">Esta nota já foi lançada (ordem '+IMP.dup.join(', ')+'). <label style="display:inline-flex;flex-direction:row;gap:6px;color:var(--ink)"><input type="checkbox" id="iDup" style="width:auto"> Gravar mesmo assim</label></p>'}})}
 function renderImp(){
@@ -614,7 +616,7 @@ function impConfirma(){
   if(!err){var cv=[numZ($('iCu').value),numZ($('iIr').value),numZ($('iIrd').value),numZ($('iVo').value)];if(cv.some(function(x){return !(x>=0)}))err='Custos, IRRF e valor das operações devem ser números (use 0 se não houver).';else IMP.cv=cv}
   if(err){iErr(err);return}
   $('iS').disabled=true;
-  var dupP=nota?sb.from('ordens').select('id').eq('nota',nota).eq('data_pregao',d):Promise.resolve({data:[]});
+  var dupP=nota?sb.from(T('ordens')).select('id').eq('nota',nota).eq('data_pregao',d):Promise.resolve({data:[]});
   dupP.then(function(x){
     if(x.data&&x.data.length&&!($('iDup')&&$('iDup').checked)){
       checaDup();iErr('Esta nota já existe no banco. Marque "Gravar mesmo assim" para continuar.');$('iS').disabled=false;return}
@@ -623,19 +625,19 @@ function impGrava(nota,d,novas,saidas){
   var G={},ids=[];novas.forEach(function(l){if(!G[l.g]){G[l.g]=[];ids.push(l.g)}G[l.g].push(l)});
   ids.sort(function(a,b){return a-b});
   var criadas=[],atual=[],p=Promise.resolve();
-  ids.forEach(function(g){p=p.then(function(){return sb.from('ordens').insert({data_pregao:d,nota:nota||null}).select('id').single()}).then(function(o){
+  ids.forEach(function(g){p=p.then(function(){return sb.from(T('ordens')).insert({data_pregao:d,nota:nota||null}).select('id').single()}).then(function(o){
     if(o.error)throw new Error(o.error.message);var id=o.data.id;criadas.push(id);
-    return sb.from('pernas').insert(G[g].map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.preco,strike:l.strike,data_entrada:d}}))}).then(function(x){if(x.error)throw new Error(x.error.message)})});
-  saidas.forEach(function(s){p=p.then(function(){return sb.from('pernas').update({preco_saida:s.preco,data_saida:d}).eq('id',s.pid).is('preco_saida',null).select('id')}).then(function(x){
+    return sb.from(T('pernas')).insert(G[g].map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.preco,strike:l.strike,data_entrada:d}}))}).then(function(x){if(x.error)throw new Error(x.error.message)})});
+  saidas.forEach(function(s){p=p.then(function(){return sb.from(T('pernas')).update({preco_saida:s.preco,data_saida:d}).eq('id',s.pid).is('preco_saida',null).select('id')}).then(function(x){
     if(x.error)throw new Error(x.error.message);
     if(!x.data||!x.data.length)throw new Error('a perna de '+s.ativo+' já estava encerrada');atual.push(s.pid)})});
   p.then(function(){var rid=IMP.recId,cv=IMP.cv||[0,0,0,0],P=IMP.P||{};iFecha();STAT='Nota '+(nota||'')+' importada: '+ids.length+' ordem(ns) nova(s), '+saidas.length+' saída(s)';
-    var cp=nota?sb.from('notas_custos').upsert({nota:nota,data_pregao:d,custos:cv[0],irrf:cv[1],irrf_dt:cv[2],liquido:P.liquido==null?null:P.liquido,detalhe:{vol:cv[3]||null,itens:P.det||null}},{onConflict:'nota,data_pregao'}):Promise.resolve({});
+    var cp=nota?sb.from(T('notas_custos')).upsert({nota:nota,data_pregao:d,custos:cv[0],irrf:cv[1],irrf_dt:cv[2],liquido:P.liquido==null?null:P.liquido,detalhe:{vol:cv[3]||null,itens:P.det||null}},{onConflict:'nota,data_pregao'}):Promise.resolve({});
     cp.then(function(x){if(x&&x.error)STAT+=' · custos não gravados: '+x.error.message;else if(!nota)STAT+=' · sem nº da nota, custos não gravados';carregar()});
-    if(rid){sb.from('notas_recebidas').update({status:'importada'}).eq('id',rid).then(function(){carregarRecebidas()})}}).catch(function(e){
+    if(rid){sb.from(T('notas_recebidas')).update({status:'importada'}).eq('id',rid).then(function(){carregarRecebidas()})}}).catch(function(e){
     var u=Promise.resolve();
-    atual.forEach(function(pid){u=u.then(function(){return sb.from('pernas').update({preco_saida:null,data_saida:null}).eq('id',pid)})});
-    criadas.forEach(function(id){u=u.then(function(){return sb.from('pernas').delete().eq('ordem_id',id)}).then(function(){return sb.from('ordens').delete().eq('id',id)})});
+    atual.forEach(function(pid){u=u.then(function(){return sb.from(T('pernas')).update({preco_saida:null,data_saida:null}).eq('id',pid)})});
+    criadas.forEach(function(id){u=u.then(function(){return sb.from(T('pernas')).delete().eq('ordem_id',id)}).then(function(){return sb.from(T('ordens')).delete().eq('id',id)})});
     u.then(function(){iErr('Não consegui gravar: '+e.message+'. Nada foi mantido no banco.');$('iS').disabled=false})})}
 function impAbre(file,recId){
   IMP.cancel=false;IMP.rows=[];IMP.recId=recId||null;
@@ -667,7 +669,7 @@ function renderAcoes(){
   var e=$('acTot');e.textContent=money(tot);$('acN').textContent=ACOES.length}
 function carregarAcoes(){
   if(!sb)return;
-  sb.from('acoes').select('id,ativo,qtd,preco_medio').order('ativo').then(function(r){
+  sb.from(T('acoes')).select('id,ativo,qtd,preco_medio').order('ativo').then(function(r){
     if(r.error){ACOES=[];$('acT').innerHTML='<tr><td colspan="5" class="vazio">Erro ao ler as ações: '+esc(r.error.message)+'</td></tr>';return}
     ACOES=r.data.map(function(a){return {id:a.id,ativo:a.ativo,qtd:+a.qtd,preco_medio:+a.preco_medio}});renderAcoes()})}
 function acFecha(){$('mAc').hidden=true;acEdit=null}
@@ -691,7 +693,7 @@ $('acS').onclick=function(){
   if(!sb)return;var r=acLer();if(r.err){$('acE').textContent=r.err;return}
   $('acS').disabled=true;
   var row={ativo:r.a,qtd:r.q,preco_medio:r.p};
-  var q=acEdit?sb.from('acoes').update(row).eq('id',acEdit):sb.from('acoes').insert(row);
+  var q=acEdit?sb.from(T('acoes')).update(row).eq('id',acEdit):sb.from(T('acoes')).insert(row);
   q.then(function(x){
     if(x.error){$('acE').textContent=x.error.code==='23505'?'Já existe '+r.a+' na lista. Use Editar nela.':'Não consegui salvar: '+x.error.message;$('acS').disabled=false;return}
     acFecha();carregarAcoes()})};
@@ -700,14 +702,14 @@ $('acT').onclick=$('acCards').onclick=function(e){
   if(b.dataset.ed){var a=ACOES.filter(function(x){return x.id===+b.dataset.ed})[0];if(a)acAbre(a);return}
   if(b.dataset.rm){var id=+b.dataset.rm;
     if(acRm!==id){acRm=id;renderAcoes();return}
-    sb.from('acoes').delete().eq('id',id).then(function(x){acRm=null;if(x.error){$('acT').insertAdjacentHTML('beforebegin','');}carregarAcoes()})}};
+    sb.from(T('acoes')).delete().eq('id',id).then(function(x){acRm=null;if(x.error){$('acT').insertAdjacentHTML('beforebegin','');}carregarAcoes()})}};
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 var RECEB=[],RECANT=[];
 function fmtDH(iso){try{return new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 function carregarRecebidas(){
   if(!sb)return;
-  sb.from('notas_recebidas').select('id,assunto,arquivo,recebida_em,status').order('recebida_em',{ascending:false}).limit(30).then(function(r){
+  sb.from(T('notas_recebidas')).select('id,assunto,arquivo,recebida_em,status').order('recebida_em',{ascending:false}).limit(30).then(function(r){
     if(r.error){RECEB=[];RECANT=[];renderRecebidas();return}
     var d=r.data||[];RECEB=d.filter(function(x){return x.status==='pendente'});RECANT=d.filter(function(x){return x.status!=='pendente'}).slice(0,8);renderRecebidas()})}
 function renderRecebidas(){
@@ -722,7 +724,7 @@ function b64Bytes(b64){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=
 function revisarRecebida(id){
   $('mRc').hidden=true;IMP.cancel=false;
   $('mImp').hidden=false;$('iBody').hidden=true;$('iPw').hidden=true;$('iS').hidden=true;$('iMsg').hidden=false;$('iMsg').textContent='Baixando a nota…';iErr('');$('iAv').innerHTML='';$('iDupBox').innerHTML='';
-  sb.from('notas_recebidas').select('pdf_base64').eq('id',id).single().then(function(r){
+  sb.from(T('notas_recebidas')).select('pdf_base64').eq('id',id).single().then(function(r){
     if(IMP.cancel)return;
     if(r.error||!r.data){$('iMsg').textContent='';iErr('Não consegui baixar a nota: '+(r.error?r.error.message:'não encontrada'));return}
     var bytes;try{bytes=b64Bytes(r.data.pdf_base64)}catch(e){$('iMsg').textContent='';iErr('O arquivo da nota veio corrompido.');return}
@@ -734,7 +736,7 @@ $('mRc').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.rv){revisarRecebida(+b.dataset.rv);return}
   if(b.dataset.ig){var id=+b.dataset.ig;b.disabled=true;
-    sb.from('notas_recebidas').update({status:'ignorada'}).eq('id',id).then(function(x){if(x.error){$('rcE').textContent='Não consegui ignorar: '+x.error.message;b.disabled=false;return}carregarRecebidas()})}};
+    sb.from(T('notas_recebidas')).update({status:'ignorada'}).eq('id',id).then(function(x){if(x.error){$('rcE').textContent='Não consegui ignorar: '+x.error.message;b.disabled=false;return}carregarRecebidas()})}};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mRc').hidden)$('mRc').hidden=true});
 
 var PEND=[],PDF='todas',SEL={},PDC={ap:null,bulkAp:false,bulkRj:false},PDT=null;
@@ -747,7 +749,7 @@ function pdReset(){PDC={ap:null,bulkAp:false,bulkRj:false};if(PDT){clearTimeout(
 function pdArm(){if(PDT)clearTimeout(PDT);PDT=setTimeout(function(){PDC={ap:null,bulkAp:false,bulkRj:false};pdRender()},7000)}
 function pdLoad(){
   if(!sb)return;
-  sb.from('historico_pendente').select('id,chave,tipo,raiz,data_entrada,data_saida,resultado,pernas').eq('status','pendente').order('data_saida',{ascending:false}).order('id',{ascending:false}).limit(1000).then(function(r){
+  sb.from(T('historico_pendente')).select('id,chave,tipo,raiz,data_entrada,data_saida,resultado,pernas').eq('status','pendente').order('data_saida',{ascending:false}).order('id',{ascending:false}).limit(1000).then(function(r){
     if(r.error){PEND=[];$('pdLista').innerHTML='<p class="er">Não consegui ler os pendentes: '+esc(r.error.message)+'</p>';return}
     PEND=r.data||[];var ok={};PEND.forEach(function(o){ok[o.id]=1});Object.keys(SEL).forEach(function(k){if(!ok[k])delete SEL[k]});pdRender()})}
 function pdRender(){
@@ -772,18 +774,18 @@ function pdRender(){
   $('pdAp').textContent=PDC.bulkAp?'Confirmar: aprovar '+ids.length+' ('+money(tot)+')':'Aprovar selecionadas'+(ids.length?' ('+ids.length+')':'');
   $('pdRj').textContent=PDC.bulkRj?'Confirmar: rejeitar '+ids.length:'Rejeitar selecionadas'+(ids.length?' ('+ids.length+')':'')}
 function pdAprovarUm(op){
-  return sb.from('historico_pendente').update({status:'aprovada'}).eq('id',op.id).eq('status','pendente').select('id').then(function(r){
+  return sb.from(T('historico_pendente')).update({status:'aprovada'}).eq('id',op.id).eq('status','pendente').select('id').then(function(r){
     if(r.error)throw new Error(r.error.message);
     if(!r.data||!r.data.length)return {pulou:true};
     var oid=null;
-    return sb.from('ordens').insert({data_pregao:op.data_entrada,nota:'Histórico Profit '+op.chave}).select('id').single().then(function(o){
+    return sb.from(T('ordens')).insert({data_pregao:op.data_entrada,nota:'Histórico Profit '+op.chave}).select('id').single().then(function(o){
       if(o.error)throw new Error(o.error.message);
       oid=o.data.id;
-      return sb.from('pernas').insert(op.pernas.map(function(l,i){return {ordem_id:oid,pos:i+1,ativo:l[0],lado:l[1],qtd:l[2],preco:l[3],strike:null,preco_saida:l[4],data_entrada:l[5]||op.data_entrada,data_saida:l[6]}}))
+      return sb.from(T('pernas')).insert(op.pernas.map(function(l,i){return {ordem_id:oid,pos:i+1,ativo:l[0],lado:l[1],qtd:l[2],preco:l[3],strike:null,preco_saida:l[4],data_entrada:l[5]||op.data_entrada,data_saida:l[6]}}))
     }).then(function(p){if(p.error)throw new Error(p.error.message);return {ok:true}}).catch(function(e){
       var u=Promise.resolve();
-      if(oid)u=u.then(function(){return sb.from('pernas').delete().eq('ordem_id',oid)}).then(function(){return sb.from('ordens').delete().eq('id',oid)});
-      return u.then(function(){return sb.from('historico_pendente').update({status:'pendente'}).eq('id',op.id)}).then(function(){throw e})})})}
+      if(oid)u=u.then(function(){return sb.from(T('pernas')).delete().eq('ordem_id',oid)}).then(function(){return sb.from(T('ordens')).delete().eq('id',oid)});
+      return u.then(function(){return sb.from(T('historico_pendente')).update({status:'pendente'}).eq('id',op.id)}).then(function(){throw e})})})}
 function pdAprovar(ids){
   var lista=PEND.filter(function(o){return ids.indexOf(o.id)>=0}),res={ok:0,pulou:0,falhas:[]},p=Promise.resolve(),n=0;
   $('pdAp').disabled=true;$('pdRj').disabled=true;
@@ -794,7 +796,7 @@ function pdAprovar(ids){
     SEL={};carregar();pdLoad()})}
 function pdRejeitar(ids){
   $('pdAp').disabled=true;$('pdRj').disabled=true;
-  return sb.from('historico_pendente').update({status:'rejeitada'}).in('id',ids).eq('status','pendente').select('id').then(function(r){
+  return sb.from(T('historico_pendente')).update({status:'rejeitada'}).in('id',ids).eq('status','pendente').select('id').then(function(r){
     $('pdAp').disabled=false;$('pdRj').disabled=false;pdReset();
     if(r.error){pdMsg('Não consegui rejeitar: '+r.error.message);pdRender();return}
     pdMsg((r.data||[]).length+' rejeitada(s)');ids.forEach(function(i){delete SEL[i]});pdLoad()})}
@@ -905,11 +907,11 @@ function nAbre(){
   $('nD').value=hoje();$('nN').value='';nConf=false;nErr('');$('nR').innerHTML='';
   $('nS').disabled=false;$('mNova').hidden=false;$('nL').querySelector('.a').focus()}
 function nGravar(d,nota,legs){
-  sb.from('ordens').insert({data_pregao:d,nota:nota||null}).select('id').single().then(function(o){
+  sb.from(T('ordens')).insert({data_pregao:d,nota:nota||null}).select('id').single().then(function(o){
     if(o.error){nErr('Não consegui salvar: '+o.error.message);$('nS').disabled=false;return}
     var id=o.data.id;
-    sb.from('pernas').insert(legs.map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.valor,strike:l.strike,preco_saida:l.sv,data_entrada:d,data_saida:l.sv==null?null:d}})).then(function(p){
-      if(p.error){sb.from('ordens').delete().eq('id',id).then(function(){nErr('Não consegui salvar as pernas: '+p.error.message);$('nS').disabled=false})}
+    sb.from(T('pernas')).insert(legs.map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.valor,strike:l.strike,preco_saida:l.sv,data_entrada:d,data_saida:l.sv==null?null:d}})).then(function(p){
+      if(p.error){sb.from(T('ordens')).delete().eq('id',id).then(function(){nErr('Não consegui salvar as pernas: '+p.error.message);$('nS').disabled=false})}
       else{nFecha();carregar()}})})}
 $('bNova').onclick=nAbre;
 $('nAdd').onclick=function(){addLeg();nResumo()};
@@ -925,7 +927,7 @@ $('nS').onclick=function(){
   if(r.err){nErr(r.err);return}
   $('nS').disabled=true;nErr('');
   if(nota&&!nConf){
-    sb.from('ordens').select('id').eq('nota',nota).eq('data_pregao',d).limit(1).then(function(x){
+    sb.from(T('ordens')).select('id').eq('nota',nota).eq('data_pregao',d).limit(1).then(function(x){
       if(x.data&&x.data.length){nConf=true;nErr('Já existe a ordem '+x.data[0].id+' com esta nota nesta data. Clique em Salvar de novo para gravar mesmo assim.');$('nS').disabled=false}
       else nGravar(d,nota,r.legs)})}
   else nGravar(d,nota,r.legs)}
@@ -935,10 +937,10 @@ var NC=[],VA=[],DP={},CF={prej_st:0,prej_dt:0,inicio:'2026-07'},B3R=null,IRRM=nu
 function irLoad(){
   if(!sb)return;
   Promise.all([
-    sb.from('notas_custos').select('id,nota,data_pregao,custos,irrf,irrf_dt,liquido,detalhe').order('data_pregao',{ascending:false}),
-    sb.from('vendas_acoes').select('id,data,ativo,qtd,preco,preco_medio,day_trade').order('data',{ascending:false}),
-    sb.from('darf_pagos').select('mes,valor,pago_em'),
-    sb.from('impostos_config').select('prej_st,prej_dt,inicio').eq('id',1).maybeSingle()]).then(function(r){
+    sb.from(T('notas_custos')).select('id,nota,data_pregao,custos,irrf,irrf_dt,liquido,detalhe').order('data_pregao',{ascending:false}),
+    sb.from(T('vendas_acoes')).select('id,data,ativo,qtd,preco,preco_medio,day_trade').order('data',{ascending:false}),
+    sb.from(T('darf_pagos')).select('mes,valor,pago_em'),
+    sb.from(T('impostos_config')).select('prej_st,prej_dt,inicio').eq('id',1).maybeSingle()]).then(function(r){
     var e=r.filter(function(x){return x.error})[0];
     if(e){$('irAv').innerHTML='<div class="av">Não consegui ler as tabelas de impostos: '+esc(e.error.message)+'</div>';return}
     NC=r[0].data||[];VA=r[1].data||[];DP={};(r[2].data||[]).forEach(function(x){DP[x.mes]=x});
@@ -1025,7 +1027,7 @@ function cusAbre(n){
     if(!nota)return irErr('Informe o número da nota.');if(!d)return irErr('Informe a data do pregão.');
     if(![c,i,t,v].every(function(x){return x>=0}))return irErr('Use números (0 se não houver).');
     var row={nota:nota,data_pregao:d,custos:c,irrf:i,irrf_dt:t,detalhe:Object.assign({},n&&n.detalhe||{},{vol:v||null})};
-    (n?sb.from('notas_custos').update(row).eq('id',n.id):sb.from('notas_custos').upsert(row,{onConflict:'nota,data_pregao'})).then(irFeito)})}
+    (n?sb.from(T('notas_custos')).update(row).eq('id',n.id):sb.from(T('notas_custos')).upsert(row,{onConflict:'nota,data_pregao'})).then(irFeito)})}
 $('irCus').onclick=function(){cusAbre(null)};
 $('irVen').onclick=function(){
   irModal('Venda de ação','<p class="sub" style="margin:0 0 10px">Só vendas de ações e FIIs na bolsa. Os custos vêm da nota do dia.</p><div class="mr"><label>Data<input type="date" id="vD" value="'+hoje()+'"></label><label>Ativo<input id="vA" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="VALE3"></label><label>Quantidade vendida<input id="vQ" inputmode="numeric"></label><label>Preço de venda<input id="vP" inputmode="decimal"></label><label>Preço médio<input id="vM" inputmode="decimal"></label></div><div class="mr"><label class="ck"><input type="checkbox" id="vT"> Day trade (comprou no mesmo dia)</label><label class="ck"><input type="checkbox" id="vB" checked> Baixar da carteira de Ações</label></div>',function(){
@@ -1033,25 +1035,25 @@ $('irVen').onclick=function(){
     if(!d)return irErr('Informe a data.');if(!/^[A-Z0-9]{4,8}$/.test(a))return irErr('Informe o ativo (ex.: VALE3).');
     if(!(q>0)||Math.floor(q)!==q)return irErr('Quantidade inválida.');if(!(p>=0)||!(m>=0)||String($('vP').value).trim()===''||String($('vM').value).trim()==='')return irErr('Informe preço de venda e preço médio.');
     var ac=ACOES.filter(function(x){return x.ativo===a})[0],bx=$('vB').checked;
-    sb.from('vendas_acoes').insert({data:d,ativo:a,qtd:q,preco:p,preco_medio:m,day_trade:$('vT').checked}).then(function(x){
+    sb.from(T('vendas_acoes')).insert({data:d,ativo:a,qtd:q,preco:p,preco_medio:m,day_trade:$('vT').checked}).then(function(x){
       if(x.error)return irErr('Não consegui salvar: '+x.error.message);
       if(!bx||!ac){irFecha();irLoad();return}
-      var nq=ac.qtd-q;(nq===0?sb.from('acoes').delete().eq('id',ac.id):sb.from('acoes').update({qtd:nq}).eq('id',ac.id)).then(function(){irFecha();irLoad();carregarAcoes()})})});
+      var nq=ac.qtd-q;(nq===0?sb.from(T('acoes')).delete().eq('id',ac.id):sb.from(T('acoes')).update({qtd:nq}).eq('id',ac.id)).then(function(){irFecha();irLoad();carregarAcoes()})})});
   $('vA').onchange=function(){var a=this.value.trim().toUpperCase(),ac=ACOES.filter(function(x){return x.ativo===a})[0];if(ac&&!$('vM').value)$('vM').value=ptn(ac.preco_medio);if(!ac)$('vB').checked=false}};
 $('irPrej').onclick=function(){
   irModal('Prejuízo anterior','<p class="sub" style="margin:0 0 10px">Prejuízo de renda variável ainda não compensado, acumulado até o mês anterior ao início da apuração no app. Está na sua última declaração de IR (Renda Variável) ou no controle que você usava.</p><div class="mr"><label>Swing trade (R$)<input id="pS" inputmode="decimal" value="'+ptn(CF.prej_st)+'"></label><label>Day trade (R$)<input id="pT" inputmode="decimal" value="'+ptn(CF.prej_dt)+'"></label><label>Apurar a partir de<input type="month" id="pI" value="'+CF.inicio+'"></label></div>',function(){
     var s=numZ($('pS').value),t=numZ($('pT').value),i=$('pI').value;
     if(!(s>=0)||!(t>=0))return irErr('Informe o prejuízo como número positivo (0 se não houver).');if(!/^\d{4}-\d{2}$/.test(i))return irErr('Informe o mês de início.');
-    sb.from('impostos_config').upsert({id:1,prej_st:s,prej_dt:t,inicio:i}).then(irFeito)})};
+    sb.from(T('impostos_config')).upsert({id:1,prej_st:s,prej_dt:t,inicio:i}).then(irFeito)})};
 $('pn-ir').onclick=function(e){
   var b=e.target.closest('button');if(!b||!sb)return;
   if(b.dataset.pg){var r=irCalc().filter(function(x){return x.k===b.dataset.pg})[0];if(!r)return;b.disabled=true;
-    sb.from('darf_pagos').upsert({mes:r.k,valor:r.darf,pago_em:hoje()}).then(function(x){if(x.error)alertIr(x.error.message);irLoad()});return}
-  if(b.dataset.up){b.disabled=true;sb.from('darf_pagos').delete().eq('mes',b.dataset.up).then(function(){irLoad()});return}
+    sb.from(T('darf_pagos')).upsert({mes:r.k,valor:r.darf,pago_em:hoje()}).then(function(x){if(x.error)alertIr(x.error.message);irLoad()});return}
+  if(b.dataset.up){b.disabled=true;sb.from(T('darf_pagos')).delete().eq('mes',b.dataset.up).then(function(){irLoad()});return}
   if(b.dataset.ne){var n=NC.filter(function(x){return x.id===+b.dataset.ne})[0];if(n)cusAbre(n);return}
   if(b.dataset.nx||b.dataset.vx){var key=b.dataset.nx?'n'+b.dataset.nx:'v'+b.dataset.vx;
     if(IRRM!==key){IRRM=key;irRender();return}IRRM=null;
-    (b.dataset.nx?sb.from('notas_custos').delete().eq('id',+b.dataset.nx):sb.from('vendas_acoes').delete().eq('id',+b.dataset.vx)).then(function(){irLoad()})}};
+    (b.dataset.nx?sb.from(T('notas_custos')).delete().eq('id',+b.dataset.nx):sb.from(T('vendas_acoes')).delete().eq('id',+b.dataset.vx)).then(function(){irLoad()})}};
 function alertIr(m){$('irAv').insertAdjacentHTML('afterbegin','<div class="av">'+esc(m)+'</div>')}
 
 /* Conferência com o extrato de negociação da B3 (Excel da Área do Investidor) */
