@@ -145,6 +145,11 @@ svg.bi{width:100%;height:auto;display:block}
 details.inf{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
 details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 [hidden]{display:none!important}
+.irb{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.av{border:1px solid var(--line);border-left:4px solid var(--sell);border-radius:6px;background:var(--panel);padding:10px 12px;margin-bottom:16px;font-size:14px}
+.av.ok{border-left-color:var(--gain)}
+.md .ck{flex-direction:row!important;align-items:center;gap:8px;color:var(--ink)!important;width:auto!important}.md .ck input{width:auto}
+@media (max-width:720px){#irTw{display:none!important}.irb button{flex:1 1 calc(50% - 8px)}}
 </style>
 </head>
 <body>
@@ -165,7 +170,7 @@ details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;
 
 <div class="bar" id="login" hidden><label>E-mail<input id="lE" type="email" autocomplete="username" style="width:220px"></label><label>Senha<input id="lP" type="password" autocomplete="current-password" style="width:160px"></label><button id="lB">Entrar</button></div>
 
-<div class="seg" id="tabs"><button class="on" id="tb-ordens" data-t="ordens">Ordens</button><button id="tb-res" data-t="res">Resultado por ação</button><button id="tb-ab" data-t="ab">Não vencidas</button><button id="tb-var" data-t="var">Semana e mês</button><button id="tb-ac" data-t="ac">Ações</button><button id="tb-bi" data-t="bi">BI</button><button id="tb-pd" data-t="pd">Pendentes</button></div>
+<div class="seg" id="tabs"><button class="on" id="tb-ordens" data-t="ordens">Ordens</button><button id="tb-res" data-t="res">Resultado por ação</button><button id="tb-ab" data-t="ab">Não vencidas</button><button id="tb-var" data-t="var">Semana e mês</button><button id="tb-ac" data-t="ac">Ações</button><button id="tb-bi" data-t="bi">BI</button><button id="tb-ir" data-t="ir">Impostos</button><button id="tb-pd" data-t="pd">Pendentes</button></div>
 <div class="pn" id="pn-ordens">
 <div class="sum">
   <div><b id="sOrd">0</b><span>ordens</span></div>
@@ -234,7 +239,34 @@ details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;
 <p>Exemplo: vendeu 1.000 a 1,62 e comprou 1.000 a 1,07. Crédito de R$ 1.620, débito de R$ 1.070, custo líquido de +R$ 550, ou 0,55 por opção.</p>
 <p>O valor é bruto: não desconta corretagem, emolumentos nem IR.</p></details>
 </div>
+<div class="pn" id="pn-ir" hidden>
+<div class="sum" id="irK"></div>
+<div class="irb"><button id="irCus" type="button">Custos de nota</button><button class="sec" id="irVen" type="button">Venda de ação</button><button class="sec" id="irB3" type="button">Conferir com a B3</button><button class="sec" id="irPrej" type="button">Prejuízo anterior</button><input type="file" id="irB3f" accept=".xlsx,.xls" hidden></div>
+<div id="irAv"></div>
+<section id="irB3s" hidden style="margin-bottom:16px"><h2>Conferência com a B3</h2><div id="irB3r"></div></section>
+<section><h2>Apuração mês a mês</h2>
+<div class="tw" id="irTw"><table><thead><tr><th>Mês</th><th class="n">Swing trade</th><th class="n">Day trade</th><th class="n">Prejuízo a compensar</th><th class="n">IR devido</th><th class="n">IRRF</th><th class="n">DARF</th><th>Vencimento</th><th>Situação</th></tr></thead><tbody id="irT"></tbody></table></div>
+<div class="cards-m" id="irCards"></div></section>
+<section style="margin-top:16px"><h2>Custos das notas</h2><div id="irNl"></div></section>
+<section style="margin-top:16px"><h2>Vendas de ações</h2><div id="irVl"></div></section>
+<details class="inf"><summary>Como o imposto é calculado</summary>
+<p><b>Resultado de cada perna</b> = (venda − compra) × quantidade, menos os custos. O resultado entra no mês em que a perna foi encerrada. Opção que virou pó encerra no vencimento com preço 0.</p>
+<p><b>Custos</b>: os custos de cada nota são divididos entre os negócios daquele dia, na proporção do valor de cada um. Dias sem nota lançada ficam sem custos e aparecem no aviso acima.</p>
+<p><b>Day trade</b> é a perna aberta e fechada no mesmo dia: 20%. O resto é swing trade: 15%. Opções não têm isenção. Vendas de ações em swing trade até R$ 20.000 no mês são isentas, mas o prejuízo delas continua compensável.</p>
+<p><b>Prejuízo</b> de swing só abate lucro de swing, e de day trade só abate day trade, nos meses seguintes, sem prazo.</p>
+<p><b>IRRF</b> (dedo-duro) das notas é descontado do IR do mês; o que sobra passa para os meses seguintes do mesmo ano. DARF abaixo de R$ 10,00 não é pago: o valor soma no mês seguinte.</p>
+<p><b>DARF</b>: código 6015, gerado no Sicalc Web da Receita, até o último dia útil do mês seguinte (o app não considera feriados). Exercício de opções ainda não é tratado: se uma opção foi exercida, ajuste à mão.</p>
+<p>É uma estimativa para conferência. Confira com um contador antes de pagar.</p></details>
+</div>
 </main>
+<div class="ov" id="mIr" hidden role="dialog" aria-modal="true" aria-labelledby="mIrT">
+ <div class="md" style="max-width:560px">
+  <h2 id="mIrT"></h2>
+  <div id="mIrB"></div>
+  <p class="er" id="mIrE" role="alert"></p>
+  <div class="mb"><button class="sec" id="mIrC" type="button">Cancelar</button><button id="mIrS" type="button">Salvar</button></div>
+ </div>
+</div>
 <div class="ov" id="mRc" hidden role="dialog" aria-modal="true" aria-labelledby="mRcT">
  <div class="md" style="max-width:640px">
   <h2 id="mRcT">Notas recebidas por e-mail</h2>
@@ -266,6 +298,8 @@ details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;
   <div id="iBody" hidden>
    <div class="mr"><label>Nº da nota<input id="iN" inputmode="numeric" autocomplete="off"></label><label>Data do pregão<input type="date" id="iD"></label></div>
    <div id="iAv"></div><div id="iDupBox"></div>
+   <div class="mr" style="margin:6px 0 4px"><label>Custos da nota (R$)<input id="iCu" inputmode="decimal"></label><label>IRRF 0,005% (R$)<input id="iIr" inputmode="decimal"></label><label>IRRF day trade (R$)<input id="iIrd" inputmode="decimal"></label><label>Valor das operações<input id="iVo" inputmode="decimal"></label></div>
+   <div id="iCk" style="margin-bottom:10px"></div>
    <div class="tw"><table><thead><tr><th>Ativo</th><th>C/V</th><th class="n">Qtd</th><th class="n">Preço</th><th class="n">Strike</th><th>Tipo</th><th>Ordem</th><th class="n">Resultado</th><th></th></tr></thead><tbody id="iT"></tbody></table></div>
    <div class="rs" id="iR" aria-live="polite"></div>
   </div>
@@ -370,7 +404,7 @@ function renderVar(){var ct={};orders.forEach(function(o){ct[raiz(o.ativo)]=1});
   var srt=rows.slice().sort(function(a,b){return b[per]-a[per]}),nm=function(r){return {n:r.n+(r.c?' ●':''),v:r[per]}};
   $('vU').innerHTML=bars(srt.slice(0,5).map(nm),pct);$('vD').innerHTML=bars(srt.slice(-5).reverse().map(nm),pct);
   $('vT').innerHTML=srt.map(function(r){return '<tr><td><b>'+r.n+'</b></td><td class="n">'+f2(r.pr)+'</td><td class="n '+(r.s>=0?'pos':'neg')+'">'+pct(r.s)+'</td><td class="n '+(r.m>=0?'pos':'neg')+'">'+pct(r.m)+'</td><td>'+(r.c?'<span class="tag">● em carteira</span>':'')+'</td></tr>'}).join('')}
-function show(t){tab=t;['ordens','res','ab','var','ac','pd','bi'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
+function show(t){tab=t;['ordens','res','ab','var','ac','pd','bi','ir'].forEach(function(k){$('pn-'+k).hidden=k!==t;$('tb-'+k).className=k===t?'on':''})}
 var FILT='todas';
 function render(){
   var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});
@@ -405,7 +439,7 @@ function render(){
   var sr=$('sRes');sr.textContent=money(tot);sr.className=tot>=0?'pos':'neg';
   var sl=$('sLuc');sl.textContent=money(luc);sl.className=luc>=0?'pos':'neg';
   $('dot').className='dot';$('stTxt').textContent=STAT;
-  renderRes();renderAb();renderVar();renderBI();syncTsc()}
+  renderRes();renderAb();renderVar();renderBI();irRender();syncTsc()}
 $('abSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;$('abOrd').hidden=v!=='ord';$('abPos').hidden=v!=='pos';[].forEach.call(this.children,function(x){x.className=x===b?'on':''})};
 $('fSeg').onclick=function(e){var b=e.target.closest('button');if(!b)return;FILT=b.dataset.f;render()};
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b)show(b.dataset.t)};
@@ -416,8 +450,8 @@ function carregar(){if(!sb)return;
   sb.from('ordens').select('id,data_pregao,pernas(id,pos,ativo,lado,qtd,preco,strike,preco_saida,data_entrada,data_saida)').order('id').then(function(r){
     if(r.error){STAT='Erro ao ler o banco: '+r.error.message;render();return}
     DOCS={};r.data.forEach(function(o){DOCS['o'+o.id]={g:o.id,t:Date.parse(o.data_pregao+'T15:00:00Z'),spot:null,legs:o.pernas.sort(function(a,b){return a.pos-b.pos}).map(function(p){return {pid:p.id,ativo:p.ativo,lado:p.lado,qtd:+p.qtd,valor:+p.preco,strike:p.strike==null?null:+p.strike,sv:p.preco_saida==null?null:+p.preco_saida,de:p.data_entrada||null,ds:p.data_saida||null}})}});
-    STAT='Supabase conectado · '+r.data.length+' ordens';rebuild();carregarAcoes();carregarRecebidas();pdLoad()})}
-function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas();PEND=[];pdRender()}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
+    STAT='Supabase conectado · '+r.data.length+' ordens';rebuild();carregarAcoes();carregarRecebidas();pdLoad();irLoad()})}
+function sessao(s){var on=!!s;$('login').hidden=on;$('bLimpar').hidden=!on;$('bNova').hidden=!on;$('bImp').hidden=!on;$('acNova').hidden=!on;$('bRc').hidden=!on;if(!on){ACOES=[];renderAcoes();RECEB=[];RECANT=[];renderRecebidas();PEND=[];pdRender();NC=[];VA=[];DP={};B3R=null;$('irB3s').hidden=true}if(!on)iFecha();if(!on)nFecha();if(on)carregar();else{DOCS={};STAT='Entre com seu e-mail e senha';rebuild()}}
 
 var NUMBR='\\d{1,3}(?:\\.\\d{3})*,\\d{2}';
 function brNum(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
@@ -441,7 +475,24 @@ function extraiNota(text){
     var opc=/^OPCAO/.test(r[2]),st=null;
     if(opc){var k=new RegExp(NUMBR).exec(r[5]);if(k)st=brNum(k[0])}
     linhas.push({lado:r[1],mercado:r[2],ativo:r[4],qtd:parseInt(r[6].replace(/\./g,''),10),preco:brNum(r[7]),valor:brNum(r[8]),dc:r[9],strike:st})});
-  return {nota:nota,data:data,total:total,linhas:linhas,nao:nao}}
+  var c=extraiCustos(flat);
+  return {nota:nota,data:data,total:total,linhas:linhas,nao:nao,custos:c.custos,irrf:c.irrf,irrfDt:c.irrfDt,liquido:c.liquido,vlo:c.vlo,det:c.det}}
+function extraiCustos(flat){
+  function v(re){var m=new RegExp(re+'[^0-9]{0,40}?('+NUMBR+')','i').exec(flat);return m?brNum(m[1]):null}
+  function vs(re){var m=new RegExp(re+'\\s*('+NUMBR+')\\s*([CD])?','i').exec(flat);return m?(m[2]==='D'?-1:1)*brNum(m[1]):null}
+  var det={liquidacao:v('Taxa de liquida[çc][ãa]o'),registro:v('Taxa de Registro'),termo:v('Taxa de termo\\s*\\/\\s*op[çc][õo]es'),ana:v('Taxa A\\.?N\\.?A\\.?'),emolumentos:v('Emolumentos'),operacional:v('Taxa Operacional'),execucao:v('Execu[çc][ãa]o'),custodia:v('Taxa de Cust[óo]dia'),impostos:v('\\bImpostos\\b'),outros:v('\\bOutros\\b')};
+  var tot=v('Total Custos\\s*\\/\\s*Despesas'),soma=null;
+  Object.keys(det).forEach(function(k){if(det[k]!=null)soma=(soma||0)+det[k]});
+  var m=new RegExp('I\\.?\\s*R\\.?\\s*R\\.?\\s*F\\.?\\s*s\\/?\\s*opera[çc][õo]es,?\\s*base\\s*R?\\$?\\s*('+NUMBR+')\\s+('+NUMBR+')','i').exec(flat);
+  var md=new RegExp('IRRF\\s*Day\\s*Trade[\\s\\S]{0,80}?Proje[çc][ãa]o\\s*R?\\$?\\s*('+NUMBR+')','i').exec(flat);
+  return {custos:tot!=null?tot:soma,irrf:m?brNum(m[2]):null,irrfDt:md?brNum(md[1]):null,liquido:vs('L[íi]quido para\\s*\\d{2}\\/\\d{2}\\/\\d{4}'),vlo:vs('Valor l[íi]quido das opera[çc][õo]es'),det:det}}
+function iCheca(){
+  var P=IMP.P||{},cu=numZ($('iCu').value),ir=numZ($('iIr').value),h='';
+  if(P.liquido!=null&&P.vlo!=null&&cu>=0){var a=Math.abs(P.vlo-cu-P.liquido)<0.02,b=Math.abs(P.vlo-cu-ir-P.liquido)<0.02;
+    h=a||b?'<span class="tag">Custos conferidos com o líquido da nota ('+money(P.liquido)+')</span>':'<p class="er">Valor líquido da nota ('+money(P.liquido)+') não fecha com os custos informados. Confira os campos acima com o resumo financeiro da nota.</p>'}
+  else h='<span class="tag">Não achei o resumo financeiro no PDF. Preencha os custos e o IRRF olhando a nota.</span>';
+  $('iCk').innerHTML=h}
+function numZ(s){s=String(s).trim();if(s==='')return 0;if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');var v=parseFloat(s);return isFinite(v)?v:NaN}
 function parseNota(pages){
   var lines=[];pages.forEach(function(it){montarLinhas(it).forEach(function(l){lines.push(l)})});
   var r=extraiNota(lines.join('\n'));
@@ -496,7 +547,8 @@ function montaImp(P){
   var ag=agrupaLinhas(P.linhas),gmap={},gn=0;
   ag.forEach(function(g){IMP.rows.push({ativo:g.ativo,lado:g.lado,qtd:String(g.qtd),preco:ptn(g.preco),strike:ptn(g.strike),tipo:'N',grupo:0,k:chaveGrupo(g.ativo,g.qtd)})});
   IMP.rows.forEach(function(r,i){r.tipo=autoTipo(r,i);if(r.tipo==='N'){if(!(r.k in gmap))gmap[r.k]=++gn;r.grupo=gmap[r.k]}else r.grupo=''});
-  $('iN').value=P.nota||'';$('iD').value=P.data||'';
+  $('iN').value=P.nota||'';$('iD').value=P.data||'';IMP.P=P;
+  $('iCu').value=ptn(P.custos);$('iIr').value=ptn(P.irrf);$('iIrd').value=ptn(P.irrfDt);$('iVo').value=ptn(P.total);iCheca();
   var av='';
   if(P.nao)av+='<p class="er">'+P.nao+' linha(s) da nota não foram reconhecidas. Confira com a nota e use "Nova operação" para o que faltar.</p>';
   if(!P.linhas.length)av+='<p class="er">Nenhum negócio encontrado neste PDF.</p>';
@@ -559,6 +611,7 @@ function impConfirma(){
       else if(usados[o.pid])err='Linha '+n+': a mesma perna foi escolhida duas vezes.';
       else if(o.qtd!==q)err='Linha '+n+': a saída tem quantidade diferente da perna aberta ('+o.qtd+'). Ajuste ou trate como nova ordem.';
       else{usados[o.pid]=1;saidas.push({pid:o.pid,ativo:r.ativo,preco:p})}}});
+  if(!err){var cv=[numZ($('iCu').value),numZ($('iIr').value),numZ($('iIrd').value),numZ($('iVo').value)];if(cv.some(function(x){return !(x>=0)}))err='Custos, IRRF e valor das operações devem ser números (use 0 se não houver).';else IMP.cv=cv}
   if(err){iErr(err);return}
   $('iS').disabled=true;
   var dupP=nota?sb.from('ordens').select('id').eq('nota',nota).eq('data_pregao',d):Promise.resolve({data:[]});
@@ -572,13 +625,16 @@ function impGrava(nota,d,novas,saidas){
   var criadas=[],atual=[],p=Promise.resolve();
   ids.forEach(function(g){p=p.then(function(){return sb.from('ordens').insert({data_pregao:d,nota:nota||null}).select('id').single()}).then(function(o){
     if(o.error)throw new Error(o.error.message);var id=o.data.id;criadas.push(id);
-    return sb.from('pernas').insert(G[g].map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.preco,strike:l.strike}}))}).then(function(x){if(x.error)throw new Error(x.error.message)})});
-  saidas.forEach(function(s){p=p.then(function(){return sb.from('pernas').update({preco_saida:s.preco}).eq('id',s.pid).is('preco_saida',null).select('id')}).then(function(x){
+    return sb.from('pernas').insert(G[g].map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.preco,strike:l.strike,data_entrada:d}}))}).then(function(x){if(x.error)throw new Error(x.error.message)})});
+  saidas.forEach(function(s){p=p.then(function(){return sb.from('pernas').update({preco_saida:s.preco,data_saida:d}).eq('id',s.pid).is('preco_saida',null).select('id')}).then(function(x){
     if(x.error)throw new Error(x.error.message);
     if(!x.data||!x.data.length)throw new Error('a perna de '+s.ativo+' já estava encerrada');atual.push(s.pid)})});
-  p.then(function(){var rid=IMP.recId;iFecha();STAT='Nota '+(nota||'')+' importada: '+ids.length+' ordem(ns) nova(s), '+saidas.length+' saída(s)';carregar();if(rid){sb.from('notas_recebidas').update({status:'importada'}).eq('id',rid).then(function(){carregarRecebidas()})}}).catch(function(e){
+  p.then(function(){var rid=IMP.recId,cv=IMP.cv||[0,0,0,0],P=IMP.P||{};iFecha();STAT='Nota '+(nota||'')+' importada: '+ids.length+' ordem(ns) nova(s), '+saidas.length+' saída(s)';
+    var cp=nota?sb.from('notas_custos').upsert({nota:nota,data_pregao:d,custos:cv[0],irrf:cv[1],irrf_dt:cv[2],liquido:P.liquido==null?null:P.liquido,detalhe:{vol:cv[3]||null,itens:P.det||null}},{onConflict:'nota,data_pregao'}):Promise.resolve({});
+    cp.then(function(x){if(x&&x.error)STAT+=' · custos não gravados: '+x.error.message;else if(!nota)STAT+=' · sem nº da nota, custos não gravados';carregar()});
+    if(rid){sb.from('notas_recebidas').update({status:'importada'}).eq('id',rid).then(function(){carregarRecebidas()})}}).catch(function(e){
     var u=Promise.resolve();
-    atual.forEach(function(pid){u=u.then(function(){return sb.from('pernas').update({preco_saida:null}).eq('id',pid)})});
+    atual.forEach(function(pid){u=u.then(function(){return sb.from('pernas').update({preco_saida:null,data_saida:null}).eq('id',pid)})});
     criadas.forEach(function(id){u=u.then(function(){return sb.from('pernas').delete().eq('ordem_id',id)}).then(function(){return sb.from('ordens').delete().eq('id',id)})});
     u.then(function(){iErr('Não consegui gravar: '+e.message+'. Nada foi mantido no banco.');$('iS').disabled=false})})}
 function impAbre(file,recId){
@@ -593,6 +649,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mImp').
 $('iT').onchange=impMudou;
 $('iT').onclick=function(e){var b=e.target.closest('button[data-del]');if(!b)return;IMP.rows.splice(+b.dataset.del,1);renderImp()};
 $('iN').onchange=$('iD').onchange=checaDup;
+$('iCu').oninput=$('iIr').oninput=iCheca;
 $('iS').onclick=impConfirma;
 
 var ACOES=[],acEdit=null,acRm=null;
@@ -722,7 +779,7 @@ function pdAprovarUm(op){
     return sb.from('ordens').insert({data_pregao:op.data_entrada,nota:'Histórico Profit '+op.chave}).select('id').single().then(function(o){
       if(o.error)throw new Error(o.error.message);
       oid=o.data.id;
-      return sb.from('pernas').insert(op.pernas.map(function(l,i){return {ordem_id:oid,pos:i+1,ativo:l[0],lado:l[1],qtd:l[2],preco:l[3],strike:null,preco_saida:l[4],data_saida:l[6]}}))
+      return sb.from('pernas').insert(op.pernas.map(function(l,i){return {ordem_id:oid,pos:i+1,ativo:l[0],lado:l[1],qtd:l[2],preco:l[3],strike:null,preco_saida:l[4],data_entrada:l[5]||op.data_entrada,data_saida:l[6]}}))
     }).then(function(p){if(p.error)throw new Error(p.error.message);return {ok:true}}).catch(function(e){
       var u=Promise.resolve();
       if(oid)u=u.then(function(){return sb.from('pernas').delete().eq('ordem_id',oid)}).then(function(){return sb.from('ordens').delete().eq('id',oid)});
@@ -851,7 +908,7 @@ function nGravar(d,nota,legs){
   sb.from('ordens').insert({data_pregao:d,nota:nota||null}).select('id').single().then(function(o){
     if(o.error){nErr('Não consegui salvar: '+o.error.message);$('nS').disabled=false;return}
     var id=o.data.id;
-    sb.from('pernas').insert(legs.map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.valor,strike:l.strike,preco_saida:l.sv}})).then(function(p){
+    sb.from('pernas').insert(legs.map(function(l,i){return {ordem_id:id,pos:i+1,ativo:l.ativo,lado:l.lado,qtd:l.qtd,preco:l.valor,strike:l.strike,preco_saida:l.sv,data_entrada:d,data_saida:l.sv==null?null:d}})).then(function(p){
       if(p.error){sb.from('ordens').delete().eq('id',id).then(function(){nErr('Não consegui salvar as pernas: '+p.error.message);$('nS').disabled=false})}
       else{nFecha();carregar()}})})}
 $('bNova').onclick=nAbre;
@@ -872,6 +929,171 @@ $('nS').onclick=function(){
       if(x.data&&x.data.length){nConf=true;nErr('Já existe a ordem '+x.data[0].id+' com esta nota nesta data. Clique em Salvar de novo para gravar mesmo assim.');$('nS').disabled=false}
       else nGravar(d,nota,r.legs)})}
   else nGravar(d,nota,r.legs)}
+
+/* ===== Impostos e DARF ===== */
+var NC=[],VA=[],DP={},CF={prej_st:0,prej_dt:0,inicio:'2026-07'},B3R=null,IRRM=null,IRMS=null;
+function irLoad(){
+  if(!sb)return;
+  Promise.all([
+    sb.from('notas_custos').select('id,nota,data_pregao,custos,irrf,irrf_dt,liquido,detalhe').order('data_pregao',{ascending:false}),
+    sb.from('vendas_acoes').select('id,data,ativo,qtd,preco,preco_medio,day_trade').order('data',{ascending:false}),
+    sb.from('darf_pagos').select('mes,valor,pago_em'),
+    sb.from('impostos_config').select('prej_st,prej_dt,inicio').eq('id',1).maybeSingle()]).then(function(r){
+    var e=r.filter(function(x){return x.error})[0];
+    if(e){$('irAv').innerHTML='<div class="av">Não consegui ler as tabelas de impostos: '+esc(e.error.message)+'</div>';return}
+    NC=r[0].data||[];VA=r[1].data||[];DP={};(r[2].data||[]).forEach(function(x){DP[x.mes]=x});
+    if(r[3].data)CF={prej_st:+r[3].data.prej_st,prej_dt:+r[3].data.prej_dt,inicio:r[3].data.inicio};
+    irRender()})}
+function ymd(t){var d=new Date(t);return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+('0'+d.getUTCDate()).slice(-2)}
+function dBR(s){var p=String(s).split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function ultUtil(y,m0){var d=new Date(y,m0+2,0);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);return d}
+function r2(v){return Math.round(v*100)/100}
+function irCalc(){
+  var day={};function D(k){return day[k]||(day[k]={vol:0,c:0,vn:0,tem:false,semVol:false})}
+  NC.forEach(function(n){var d=D(n.data_pregao),v=n.detalhe&&+n.detalhe.vol;d.c+=+n.custos;d.tem=true;if(v>0)d.vn+=v;else d.semVol=true});
+  var legs=[];
+  Object.keys(DOCS).forEach(function(k){var o=DOCS[k];(o.legs||[]).forEach(function(l){var de=l.de||ymd(o.t);legs.push({l:l,de:de});
+    D(de).vol+=l.qtd*l.valor;if(l.sv!=null&&l.sv>0)D(l.ds||de).vol+=l.qtd*l.sv})});
+  VA.forEach(function(v){D(v.data).vol+=v.qtd*v.preco});
+  function rate(k){var d=day[k];if(!d||!d.tem)return 0;var b=(!d.semVol&&d.vn>0)?d.vn:d.vol;return b>0?d.c/b:0}
+  function tem(k){return !!(day[k]&&day[k].tem)}
+  var M={};function G(k){return M[k]||(M[k]={k:k,st:0,dt:0,ac:0,acV:0,cus:0,irrf:0,semc:{}})}
+  legs.forEach(function(x){var l=x.l;if(l.sv==null)return;var ds=l.ds||x.de,m=G(ds.slice(0,7));
+    var c=l.qtd*l.valor*rate(x.de)+(l.sv>0?l.qtd*l.sv*rate(ds):0),r=(l.lado==='V'?l.valor-l.sv:l.sv-l.valor)*l.qtd-c;
+    m.cus+=c;if(x.de===ds)m.dt+=r;else m.st+=r;
+    if(!tem(x.de))m.semc[x.de]=1;if(l.sv>0&&!tem(ds))m.semc[ds]=1});
+  VA.forEach(function(v){var m=G(v.data.slice(0,7)),c=v.qtd*v.preco*rate(v.data),r=v.qtd*(v.preco-v.preco_medio)-c;m.cus+=c;
+    if(v.day_trade)m.dt+=r;else{m.ac+=r;m.acV+=v.qtd*v.preco}if(!tem(v.data))m.semc[v.data]=1});
+  NC.forEach(function(n){G(n.data_pregao.slice(0,7)).irrf+=(+n.irrf)+(+n.irrf_dt)});
+  var ks=Object.keys(M).filter(function(k){return k>=CF.inicio}).sort(),hj=hoje().slice(0,7),rows=[];
+  var fim=ks.length?ks[ks.length-1]:CF.inicio;if(hj>fim)fim=hj;
+  var y=+CF.inicio.slice(0,4),mo=+CF.inicio.slice(5,7),sST=-CF.prej_st,sDT=-CF.prej_dt,cred=0,pend=0;
+  while(true){var k=y+'-'+('0'+mo).slice(-2);if(k>fim)break;var r=M[k]||G(k);
+    if(mo===1)cred=0;
+    var acTrib=(r.ac>0&&r.acV<=20000)?0:r.ac;r.isento=r.ac-acTrib;r.stT=r.st+acTrib;
+    var b=r.stT+sST,iST=0;if(b>0){iST=b*0.15;sST=0}else sST=b;
+    var bd=r.dt+sDT,iDT=0;if(bd>0){iDT=bd*0.20;sDT=0}else sDT=bd;
+    r.devido=r2(iST+iDT);var disp=r.irrf+cred,ded=Math.min(r.devido,disp);cred=disp-ded;r.ded=r2(ded);
+    var ap=r2(r.devido-ded+pend);r.vemAnt=r2(pend);
+    if(ap>0&&ap<10){pend=ap;r.darf=0;r.acum=ap}else{pend=0;r.darf=ap;r.acum=0}
+    r.prejST=-sST;r.prejDT=-sDT;r.cred=r2(cred);r.venc=ultUtil(y,mo-1);r.aberto=k>=hj;r.ndias=Object.keys(r.semc).length;
+    rows.push(r);mo++;if(mo>12){mo=1;y++}}
+  return rows}
+function irRender(){
+  if(!$('pn-ir'))return;
+  if(!sb||!$('login').hidden){$('irK').innerHTML='';$('irT').innerHTML='<tr><td colspan="9" class="vazio">Entre para ver os impostos.</td></tr>';$('irCards').innerHTML='';$('irAv').innerHTML='';$('irNl').innerHTML='';$('irVl').innerHTML='';return}
+  var rows=irCalc(),h='',hc='',sem={};
+  rows.forEach(function(r){Object.keys(r.semc).forEach(function(d){sem[d]=1})});
+  var due=rows.filter(function(r){return !r.aberto&&r.darf>0&&!DP[r.k]}),ult=rows[rows.length-1]||{prejST:CF.prej_st,prejDT:CF.prej_dt,cred:0};
+  var k1=due.length?'<div><b class="neg">'+money(due.reduce(function(a,r){return a+r.darf},0))+'</b><span>DARF a pagar ('+due.map(function(r){return mLab(r.k)}).join(', ')+')</span></div>':'<div><b class="pos">R$ 0,00</b><span>nenhum DARF pendente</span></div>';
+  var at=rows.filter(function(r){return r.aberto})[0];
+  $('irK').innerHTML=k1+(at?'<div><b class="'+(at.devido>0?'neg':'')+'">'+money(at.darf||at.acum)+'</b><span>parcial de '+mLab(at.k)+' (mês em andamento)</span></div>':'')
+    +'<div><b>'+money(ult.prejST)+'</b><span>prejuízo swing a compensar</span></div><div><b>'+money(ult.prejDT)+'</b><span>prejuízo day trade a compensar</span></div>';
+  var sd=Object.keys(sem).sort(),av='';
+  if(sd.length)av+='<div class="av"><b>'+sd.length+' dia(s) com negócios sem custos de nota lançados.</b> Os custos desses dias não foram descontados, então o imposto pode estar um pouco acima do real. Lance pelo botão "Custos de nota": '+sd.slice(0,12).map(dBR).join(', ')+(sd.length>12?' e mais '+(sd.length-12):'')+'.</div>';
+  if(!CF.prej_st&&!CF.prej_dt)av+='<div class="av">Prejuízo de antes de '+mLab(CF.inicio)+' ainda não informado (está zero). Se houver, lance em "Prejuízo anterior".</div>';
+  $('irAv').innerHTML=av;
+  rows.slice().reverse().forEach(function(r){
+    var st=r.aberto?'<span class="tag">em andamento</span>':DP[r.k]?'<span class="tag">pago em '+dBR(DP[r.k].pago_em)+'</span> <button class="sec" type="button" data-up="'+r.k+'">Desfazer</button>':r.darf>0?'<button type="button" data-pg="'+r.k+'">Marcar pago</button>':r.acum>0?'<span class="tag">abaixo de R$ 10, soma no mês seguinte</span>':'<span class="tag">sem DARF</span>';
+    var dt=r.isento?'<br><span class="tag">ações isentas: '+money(r.isento)+'</span>':'';
+    h+='<tr><td><b>'+mLab(r.k)+'</b>'+(r.ndias?'<br><span class="tag">'+r.ndias+' dia(s) sem custos</span>':'')+'</td><td class="n '+(r.stT>=0?'pos':'neg')+'">'+money(r.stT)+dt+'</td><td class="n '+(r.dt>=0?'pos':'neg')+'">'+money(r.dt)+'</td><td class="n">'+money(r.prejST)+' <span class="tag">swing</span><br>'+money(r.prejDT)+' <span class="tag">DT</span></td><td class="n">'+money(r.devido)+'</td><td class="n">'+money(r.ded)+(r.vemAnt?'<br><span class="tag">+'+money(r.vemAnt)+' do mês anterior</span>':'')+'</td><td class="n"><b>'+money(r.darf)+'</b></td><td>'+(r.darf>0?r.venc.toLocaleDateString('pt-BR'):'—')+'</td><td>'+st+'</td></tr>';
+    hc+='<div class="oc"><div class="oh"><b>'+mLab(r.k)+'</b>'+(r.aberto?'<span class="tag">em andamento</span>':'')+'</div>'
+      +'<div class="ol"><span class="oa">Swing trade<small>15% · custos já descontados'+(r.isento?' · ações isentas '+money(r.isento):'')+'</small></span><span class="oq"><b class="'+(r.stT>=0?'pos':'neg')+'">'+money(r.stT)+'</b></span></div>'
+      +'<div class="ol"><span class="oa">Day trade<small>20%</small></span><span class="oq"><b class="'+(r.dt>=0?'pos':'neg')+'">'+money(r.dt)+'</b></span></div>'
+      +'<div class="ol"><span class="oa">Prejuízo a compensar<small>swing / day trade</small></span><span class="oq">'+money(r.prejST)+'<small>'+money(r.prejDT)+'</small></span></div>'
+      +'<div class="ol"><span class="oa">IR devido − IRRF</span><span class="oq">'+money(r.devido)+'<small>− '+money(r.ded)+'</small></span></div>'
+      +(r.ndias?'<div class="ol"><span class="oa"><small>'+r.ndias+' dia(s) sem custos de nota</small></span></div>':'')
+      +'<div class="of"><span>DARF 6015'+(r.darf>0?'<br>vence '+r.venc.toLocaleDateString('pt-BR'):'')+'</span><b class="'+(r.darf>0?'neg':'')+'">'+money(r.darf)+'</b></div>'
+      +'<div class="ab">'+st+'</div></div>'});
+  $('irT').innerHTML=h||'<tr><td colspan="9" class="vazio">Sem operações encerradas desde '+mLab(CF.inicio)+'.</td></tr>';
+  $('irCards').innerHTML=hc||'<p class="vazio">Sem operações encerradas.</p>';
+  var hn='';NC.forEach(function(n){hn+='<div class="rc"><div><b>Nota '+esc(n.nota)+' · '+dBR(n.data_pregao)+'</b><small>custos '+money(+n.custos)+' · IRRF '+money(+n.irrf)+(+n.irrf_dt?' · IRRF DT '+money(+n.irrf_dt):'')+(n.detalhe&&n.detalhe.vol?' · operações '+money(+n.detalhe.vol):'')+'</small></div><div class="rb"><button class="sec" type="button" data-ne="'+n.id+'">Editar</button><button class="sec" type="button" data-nx="'+n.id+'">'+(IRRM==='n'+n.id?'Confirmar':'Remover')+'</button></div></div>'});
+  $('irNl').innerHTML=hn||'<p class="vazio">Nenhuma nota com custos ainda. As próximas notas importadas já trazem os custos.</p>';
+  var hv='';VA.forEach(function(v){var r=v.qtd*(v.preco-v.preco_medio);hv+='<div class="rc"><div><b>'+esc(v.ativo)+' · '+dBR(v.data)+(v.day_trade?' · day trade':'')+'</b><small>'+v.qtd.toLocaleString('pt-BR')+' × '+f2(+v.preco)+' (médio '+f2(+v.preco_medio)+') · <span class="'+(r>=0?'pos':'neg')+'">'+money(r)+'</span></small></div><div class="rb"><button class="sec" type="button" data-vx="'+v.id+'">'+(IRRM==='v'+v.id?'Confirmar':'Remover')+'</button></div></div>'});
+  $('irVl').innerHTML=hv||'<p class="vazio">Nenhuma venda de ação registrada.</p>'}
+
+function irModal(t,body,onSave){$('mIrT').textContent=t;$('mIrB').innerHTML=body;$('mIrE').textContent='';$('mIrS').disabled=false;IRMS=onSave;$('mIr').hidden=false;var f=$('mIrB').querySelector('input');if(f)f.focus()}
+function irFecha(){$('mIr').hidden=true;IRMS=null}
+function irErr(m){$('mIrE').textContent=m;$('mIrS').disabled=false}
+$('mIrC').onclick=irFecha;$('mIr').onclick=function(e){if(e.target===this)irFecha()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mIr').hidden)irFecha()});
+$('mIrS').onclick=function(){if(IRMS){$('mIrS').disabled=true;$('mIrE').textContent='';IRMS()}};
+function irFeito(x){if(x&&x.error){irErr('Não consegui salvar: '+x.error.message);return}irFecha();irLoad()}
+function cusAbre(n){
+  irModal(n?'Editar custos da nota':'Custos de nota','<p class="sub" style="margin:0 0 10px">Copie do resumo financeiro da nota. "Valor das operações" é opcional e deixa a divisão dos custos mais exata.</p><div class="mr"><label>Nº da nota<input id="cN" inputmode="numeric" value="'+(n?esc(n.nota):'')+'"></label><label>Data do pregão<input type="date" id="cD" value="'+(n?n.data_pregao:hoje())+'"></label><label>Custos totais (R$)<input id="cC" inputmode="decimal" value="'+(n?ptn(+n.custos):'')+'"></label><label>IRRF 0,005% (R$)<input id="cI" inputmode="decimal" value="'+(n?ptn(+n.irrf):'')+'"></label><label>IRRF day trade (R$)<input id="cT" inputmode="decimal" value="'+(n?ptn(+n.irrf_dt):'')+'"></label><label>Valor das operações<input id="cV" inputmode="decimal" value="'+(n&&n.detalhe&&n.detalhe.vol?ptn(+n.detalhe.vol):'')+'"></label></div>',function(){
+    var nota=$('cN').value.trim(),d=$('cD').value,c=numZ($('cC').value),i=numZ($('cI').value),t=numZ($('cT').value),v=numZ($('cV').value);
+    if(!nota)return irErr('Informe o número da nota.');if(!d)return irErr('Informe a data do pregão.');
+    if(![c,i,t,v].every(function(x){return x>=0}))return irErr('Use números (0 se não houver).');
+    var row={nota:nota,data_pregao:d,custos:c,irrf:i,irrf_dt:t,detalhe:Object.assign({},n&&n.detalhe||{},{vol:v||null})};
+    (n?sb.from('notas_custos').update(row).eq('id',n.id):sb.from('notas_custos').upsert(row,{onConflict:'nota,data_pregao'})).then(irFeito)})}
+$('irCus').onclick=function(){cusAbre(null)};
+$('irVen').onclick=function(){
+  irModal('Venda de ação','<p class="sub" style="margin:0 0 10px">Só vendas de ações e FIIs na bolsa. Os custos vêm da nota do dia.</p><div class="mr"><label>Data<input type="date" id="vD" value="'+hoje()+'"></label><label>Ativo<input id="vA" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="VALE3"></label><label>Quantidade vendida<input id="vQ" inputmode="numeric"></label><label>Preço de venda<input id="vP" inputmode="decimal"></label><label>Preço médio<input id="vM" inputmode="decimal"></label></div><div class="mr"><label class="ck"><input type="checkbox" id="vT"> Day trade (comprou no mesmo dia)</label><label class="ck"><input type="checkbox" id="vB" checked> Baixar da carteira de Ações</label></div>',function(){
+    var d=$('vD').value,a=$('vA').value.trim().toUpperCase(),q=numZ($('vQ').value),p=numZ($('vP').value),m=numZ($('vM').value);
+    if(!d)return irErr('Informe a data.');if(!/^[A-Z0-9]{4,8}$/.test(a))return irErr('Informe o ativo (ex.: VALE3).');
+    if(!(q>0)||Math.floor(q)!==q)return irErr('Quantidade inválida.');if(!(p>=0)||!(m>=0)||String($('vP').value).trim()===''||String($('vM').value).trim()==='')return irErr('Informe preço de venda e preço médio.');
+    var ac=ACOES.filter(function(x){return x.ativo===a})[0],bx=$('vB').checked;
+    sb.from('vendas_acoes').insert({data:d,ativo:a,qtd:q,preco:p,preco_medio:m,day_trade:$('vT').checked}).then(function(x){
+      if(x.error)return irErr('Não consegui salvar: '+x.error.message);
+      if(!bx||!ac){irFecha();irLoad();return}
+      var nq=ac.qtd-q;(nq===0?sb.from('acoes').delete().eq('id',ac.id):sb.from('acoes').update({qtd:nq}).eq('id',ac.id)).then(function(){irFecha();irLoad();carregarAcoes()})})});
+  $('vA').onchange=function(){var a=this.value.trim().toUpperCase(),ac=ACOES.filter(function(x){return x.ativo===a})[0];if(ac&&!$('vM').value)$('vM').value=ptn(ac.preco_medio);if(!ac)$('vB').checked=false}};
+$('irPrej').onclick=function(){
+  irModal('Prejuízo anterior','<p class="sub" style="margin:0 0 10px">Prejuízo de renda variável ainda não compensado, acumulado até o mês anterior ao início da apuração no app. Está na sua última declaração de IR (Renda Variável) ou no controle que você usava.</p><div class="mr"><label>Swing trade (R$)<input id="pS" inputmode="decimal" value="'+ptn(CF.prej_st)+'"></label><label>Day trade (R$)<input id="pT" inputmode="decimal" value="'+ptn(CF.prej_dt)+'"></label><label>Apurar a partir de<input type="month" id="pI" value="'+CF.inicio+'"></label></div>',function(){
+    var s=numZ($('pS').value),t=numZ($('pT').value),i=$('pI').value;
+    if(!(s>=0)||!(t>=0))return irErr('Informe o prejuízo como número positivo (0 se não houver).');if(!/^\d{4}-\d{2}$/.test(i))return irErr('Informe o mês de início.');
+    sb.from('impostos_config').upsert({id:1,prej_st:s,prej_dt:t,inicio:i}).then(irFeito)})};
+$('pn-ir').onclick=function(e){
+  var b=e.target.closest('button');if(!b||!sb)return;
+  if(b.dataset.pg){var r=irCalc().filter(function(x){return x.k===b.dataset.pg})[0];if(!r)return;b.disabled=true;
+    sb.from('darf_pagos').upsert({mes:r.k,valor:r.darf,pago_em:hoje()}).then(function(x){if(x.error)alertIr(x.error.message);irLoad()});return}
+  if(b.dataset.up){b.disabled=true;sb.from('darf_pagos').delete().eq('mes',b.dataset.up).then(function(){irLoad()});return}
+  if(b.dataset.ne){var n=NC.filter(function(x){return x.id===+b.dataset.ne})[0];if(n)cusAbre(n);return}
+  if(b.dataset.nx||b.dataset.vx){var key=b.dataset.nx?'n'+b.dataset.nx:'v'+b.dataset.vx;
+    if(IRRM!==key){IRRM=key;irRender();return}IRRM=null;
+    (b.dataset.nx?sb.from('notas_custos').delete().eq('id',+b.dataset.nx):sb.from('vendas_acoes').delete().eq('id',+b.dataset.vx)).then(function(){irLoad()})}};
+function alertIr(m){$('irAv').insertAdjacentHTML('afterbegin','<div class="av">'+esc(m)+'</div>')}
+
+/* Conferência com o extrato de negociação da B3 (Excel da Área do Investidor) */
+var XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+function carregaXlsx(){if(window.XLSX)return Promise.resolve();return new Promise(function(ok,no){var s=document.createElement('script');s.src=XLSX_URL;s.onload=ok;s.onerror=function(){no(new Error('Não consegui carregar o leitor de Excel.'))};document.head.appendChild(s)})}
+function nrm(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()}
+function fi(a,f){for(var i=0;i<a.length;i++)if(f(a[i]))return i;return -1}
+function xNum(v){if(typeof v==='number')return v;var s=String(v).replace(/R\$|\s/g,'');if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)}
+function xData(v){if(v instanceof Date){var d=new Date(v.getTime()+12*3600e3);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  var m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(String(v));return m?m[3]+'-'+m[2]+'-'+m[1]:null}
+function b3Linhas(rows){
+  var h=-1,ix=null;
+  for(var i=0;i<Math.min(rows.length,30);i++){var r=rows[i].map(nrm),c=r.indexOf('codigo de negociacao');
+    if(c>=0){ix={c:c,d:fi(r,function(x){return x.indexOf('data')===0}),t:fi(r,function(x){return x.indexOf('tipo de movimentacao')===0||x.indexOf('compra/venda')>=0||x==='c/v'}),q:fi(r,function(x){return x.indexOf('quantidade')===0}),p:fi(r,function(x){return x.indexOf('preco')===0})};h=i;break}}
+  if(!ix||ix.d<0||ix.t<0||ix.q<0)return [];
+  var out=[];rows.slice(h+1).forEach(function(r){var a=String(r[ix.c]||'').trim().toUpperCase().replace(/^([A-Z]{4}\d{1,2})F$/,'$1'),t=nrm(r[ix.t]||''),d=xData(r[ix.d]),q=xNum(r[ix.q]);
+    if(!a||!d||!(q>0))return;var l=t.indexOf('compra')===0||t==='c'?'C':t.indexOf('venda')===0||t==='v'?'V':null;if(!l)return;
+    out.push({d:d,a:a,l:l,q:q,p:ix.p>=0?xNum(r[ix.p]):null})});
+  return out}
+function b3Conferir(B){
+  var opt=/^[A-Z]{4}[A-X]\d/;B=B.filter(function(x){return opt.test(x.a)});
+  if(!B.length)return '<p class="er">Não achei negócios de opções nesse arquivo. Use o Excel de Extratos → Negociação da Área do Investidor da B3.</p>';
+  var ini=B.reduce(function(a,x){return x.d<a?x.d:a},'9999'),fim=B.reduce(function(a,x){return x.d>a?x.d:a},'0000'),Bm={},Am={},ks={};
+  B.forEach(function(x){var k=x.d+'|'+x.a+'|'+x.l;Bm[k]=(Bm[k]||0)+x.q;ks[k]=1});
+  Object.keys(DOCS).forEach(function(key){var o=DOCS[key];(o.legs||[]).forEach(function(l){var de=l.de||ymd(o.t);
+    if(de>=ini&&de<=fim){var k=de+'|'+l.ativo+'|'+l.lado;Am[k]=(Am[k]||0)+l.qtd;ks[k]=1}
+    if(l.sv!=null&&l.sv>0){var ds=l.ds||de;if(ds>=ini&&ds<=fim){var k2=ds+'|'+l.ativo+'|'+inv(l.lado);Am[k2]=(Am[k2]||0)+l.qtd;ks[k2]=1}}})});
+  var dif=Object.keys(ks).sort().filter(function(k){return (Bm[k]||0)!==(Am[k]||0)}),ok=Object.keys(ks).length-dif.length;
+  var h='<p class="sub" style="margin:0 0 8px">Período do arquivo: '+dBR(ini)+' a '+dBR(fim)+' · '+B.length+' negócios de opções na B3.</p>';
+  if(!dif.length)return h+'<div class="av ok"><b>Tudo confere.</b> Todos os '+ok+' grupos de negócios (dia, ativo, compra/venda) batem em quantidade com o app.</div>';
+  h+='<div class="av"><b>'+dif.length+' diferença(s)</b> e '+ok+' grupo(s) conferido(s). Onde a B3 tem e o app não, falta lançar; onde o app tem e a B3 não, a data ou o ativo estão errados no app. Posições lançadas pela foto da carteira usam data aproximada e podem aparecer aqui.</div>';
+  h+='<div class="tw"><table class="cmp"><thead><tr><th>Data</th><th>Ativo</th><th>C/V</th><th class="n">B3</th><th class="n">App</th></tr></thead><tbody>';
+  dif.forEach(function(k){var p=k.split('|');h+='<tr><td>'+dBR(p[0])+'</td><td><b>'+esc(p[1])+'</b></td><td><span class="'+(p[2]==='C'?'bc':'bv')+'">'+p[2]+'</span></td><td class="n">'+(Bm[k]||0).toLocaleString('pt-BR')+'</td><td class="n">'+(Am[k]||0).toLocaleString('pt-BR')+'</td></tr>'});
+  return h+'</tbody></table></div>'}
+$('irB3').onclick=function(){$('irB3f').click()};
+$('irB3f').onchange=function(){var f=this.files&&this.files[0];this.value='';if(!f)return;
+  $('irB3s').hidden=false;$('irB3r').innerHTML='<p class="vazio">Lendo o arquivo…</p>';
+  carregaXlsx().then(function(){return f.arrayBuffer()}).then(function(buf){
+    var wb=XLSX.read(buf,{type:'array',cellDates:true}),B=[];
+    wb.SheetNames.forEach(function(n){B=B.concat(b3Linhas(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})))});
+    if(!B.length){$('irB3r').innerHTML='<p class="er">Não reconheci as colunas. O arquivo precisa ter "Data do Negócio", "Tipo de Movimentação", "Código de Negociação" e "Quantidade".</p>';return}
+    $('irB3r').innerHTML=b3Conferir(B)}).catch(function(e){$('irB3r').innerHTML='<p class="er">'+esc(e.message||e)+'</p>'})};
 render();
 if(!window.supabase||CFG.url.indexOf('COLE')===0){STAT='Preencha CFG (URL e chave anon do Supabase) no início deste script';render()}
 else{sb=supabase.createClient(CFG.url,CFG.key);
