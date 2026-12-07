@@ -53,7 +53,7 @@ td.n,th.n{text-align:right}
 tr.novo td{animation:fl 2.4s ease-out}
 @keyframes fl{from{background:var(--hi)}to{background:transparent}}
 @media (prefers-reduced-motion:reduce){tr.novo td{animation:none}}
-button.rmO{display:block;margin-top:6px;font-size:12px;padding:3px 10px;background:transparent;color:var(--loss);border:1px solid var(--loss);border-radius:8px;cursor:pointer}button.rmO.cf{background:var(--loss);color:#fff}td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-top:2px solid var(--line)}input.t{width:100px}.tag{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--mute)}
+.og{cursor:pointer}td.og:hover,.oc.og:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}td.og:hover .ogn,.oc.og:hover .oh b{text-decoration:underline}button.dang{background:var(--loss)!important;border-color:var(--loss)!important;color:#fff!important}.odl{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}.odl li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:6px}td.g{vertical-align:middle;border-right:1px solid var(--line)}tr.sep td{border-top:2px solid var(--line)}input.t{width:100px}.tag{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--mute)}
 .sb{border-left:2px solid var(--line)}.pn[hidden]{display:none}.cards{display:grid;gap:16px;grid-template-columns:1fr;margin-top:16px}@media(min-width:900px){.cards{grid-template-columns:1fr 1fr}}.bars .r{display:grid;grid-template-columns:84px 1fr 100px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.bars .tr{height:14px;background:var(--bg);border-radius:3px;position:relative}.bars .tr::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mute)}.bars .f{position:absolute;top:0;bottom:0;border-radius:3px}.bars b{text-align:right}svg.ln{width:100%;height:180px;display:block}th.c{text-align:center}input.sv{width:84px;padding:5px 7px}td.g button{padding:5px 9px;font-size:13px}.vazio{color:var(--mute);padding:14px 4px}.seg button:not(.on){color:var(--ink)!important;background:transparent!important}.seg button{font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-bottom:10px}
 .seg button{border:0;border-radius:0;background:transparent;color:var(--ink)}
@@ -345,6 +345,17 @@ details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;
   <div class="mb"><button class="sec" id="iC" type="button">Cancelar</button><button class="sec" id="iPula" type="button" hidden>Pular este dia</button><button id="iS" type="button" hidden>Confirmar e gravar</button></div>
  </div>
 </div>
+<div class="ov" id="mOrd" hidden role="dialog" aria-modal="true" aria-labelledby="oT">
+ <div class="md" style="max-width:560px">
+  <h2 id="oT">Ordem</h2>
+  <div id="oInfo"></div>
+  <ul class="odl" id="oL"></ul>
+  <div id="oConf" hidden><p class="er">Remover esta ordem e todas as pernas dela? Isso não pode ser desfeito.</p>
+   <div class="mb"><button class="sec" id="oVolta" type="button">Voltar</button><button class="dang" id="oRm" type="button">Sim, remover</button></div></div>
+  <p class="er" id="oErr"></p>
+  <div class="mb" id="oAcoes"><button class="sec" id="oX" type="button">Fechar</button><button class="sec" id="oDel" type="button" style="color:var(--loss);border-color:var(--loss)">Remover ordem</button><button id="oSai" type="button">Lançar saída</button></div>
+ </div>
+</div>
 <div class="ov" id="mNova" hidden role="dialog" aria-modal="true" aria-labelledby="mNt">
  <div class="md">
   <h2 id="mNt">Nova operação</h2>
@@ -401,18 +412,20 @@ function pct(v){return (v>=0?'+':'')+f2(v*100)+'%'}
 function grupos(){var G={},ids=[];orders.forEach(function(o){if(!G[o.g]){G[o.g]=[];ids.push(o.g)}G[o.g].push(o)});ids.sort(function(a,b){return G[a][0].t-G[b][0].t||a-b});return ids.map(function(g){return G[g]})}
 function res(L){if(!L.every(function(l){return l.sv!=null}))return null;return custo(L).total+custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}})).total}
 
-function rmBtn(g){return sb&&DOCS['o'+g]?'<button type="button" class="sec rmO" data-g="'+g+'">Remover</button>':''}
-var rmArm=null;
-function rmOrdem(b){var g=+b.dataset.g;
-  if(rmArm!==g){[].slice.call(document.querySelectorAll('button.rmO.cf')).forEach(function(x){x.classList.remove('cf');x.textContent='Remover'});rmArm=g;
-    [].slice.call(document.querySelectorAll('button.rmO[data-g="'+g+'"]')).forEach(function(x){x.classList.add('cf');x.textContent='Confirmar remoção'});return}
-  rmArm=null;b.disabled=true;b.textContent='Removendo…';
+function oAbre(g){var d=DOCS['o'+g];if(!d)return;var ab=d.legs.some(function(l){return l.sv==null});OSEL=g;
+  $('oT').textContent='Ordem '+g;
+  $('oInfo').innerHTML='<span class="tag">'+nDataBR(d.t)+'</span> <span class="tag">'+(ab?'em aberto':'encerrada')+'</span>';
+  $('oL').innerHTML=d.legs.map(function(l){return '<li><b class="'+(l.lado==='C'?'bc':'bv')+'">'+(l.lado==='C'?'Comprar':'Vender')+'</b><b>'+esc(l.ativo)+'</b><span>'+l.qtd.toLocaleString('pt-BR')+' × '+f2(l.valor)+'</span>'+(l.strike!=null?'<span class="tag">strike '+f2(l.strike)+'</span>':'')+(l.sv!=null?'<span class="tag">saída '+f2(l.sv)+(l.ds?' em '+l.ds.split('-').reverse().join('/'):'')+'</span>':'')+'</li>'}).join('');
+  $('oSai').hidden=!ab;$('oAcoes').hidden=false;$('oConf').hidden=true;$('oErr').textContent='';$('oRm').disabled=false;
+  $('mOrd').hidden=false;$('oX').focus()}
+var OSEL=null;
+function oFecha(){$('mOrd').hidden=true;OSEL=null}
+function oRemove(){var g=OSEL;if(g==null)return;$('oRm').disabled=true;$('oErr').textContent='';
   sb.from(T('pernas')).delete().eq('ordem_id',g).then(function(x){if(x.error)throw new Error(x.error.message);return sb.from(T('ordens')).delete().eq('id',g).select('id')}).then(function(x){
-    if(x.error)throw new Error(x.error.message);if(!x.data||!x.data.length)throw new Error('o banco não removeu (sem permissão?)');STAT='Ordem '+g+' removida';carregar()}).catch(function(e){STAT='Não consegui remover a ordem '+g+': '+e.message;carregar()})}
-document.addEventListener('click',function(e){var b=e.target.closest('button.rmO');if(b){e.stopPropagation();rmOrdem(b);return}
-  if(rmArm!==null&&!e.target.closest('button.rmO')){rmArm=null;[].slice.call(document.querySelectorAll('button.rmO.cf')).forEach(function(x){x.classList.remove('cf');x.textContent='Remover'})}});
+    if(x.error)throw new Error(x.error.message);if(!x.data||!x.data.length)throw new Error('o banco não removeu (sem permissão?)');oFecha();STAT='Ordem '+g+' removida';carregar()}).catch(function(e){$('oErr').textContent='Não consegui remover: '+e.message;$('oRm').disabled=false})}
+document.addEventListener('click',function(e){if(e.target.closest('button,select,input,a,label'))return;var t=e.target.closest('.og');if(t&&sb)oAbre(+t.dataset.og)});
 function cardOrdem(g,L,c,fech,lu,extra){
-  var d=new Date(L[0].t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),h='<div class="oc"><div class="oh"><b>'+esc(raiz(L[0].ativo)||L[0].ativo)+' · ordem '+g+'</b><span class="tag">'+d+'</span></div><div class="ot">'+trava(L)+(extra||'')+'</div>';
+  var d=new Date(L[0].t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),h='<div class="oc og" data-og="'+g+'"><div class="oh"><b>'+esc(raiz(L[0].ativo)||L[0].ativo)+' · ordem '+g+'</b><span class="tag">'+d+'</span></div><div class="ot">'+trava(L)+(extra||'')+'</div>';
   L.forEach(function(l){h+='<div class="ol"><span class="'+(l.lado==='C'?'bc':'bv')+'">'+l.lado+'</span><span class="oa">'+esc(l.ativo)+(l.strike==null?'':'<small>strike '+f2(l.strike)+'</small>')+'</span><span class="oq">'+l.qtd.toLocaleString('pt-BR')+' × '+f2(l.valor)+(l.sv!=null?'<small>saída '+f2(l.sv)+'</small>':'')+'</span></div>'});
   h+='<div class="of"><span>'+(c.total>=0?'Crédito':'Débito')+' da entrada<br><b class="'+(c.total>=0?'pos':'neg')+'">'+money(c.total)+'</b></span>';
   h+=fech?'<span style="text-align:right">'+(lu>=0?'Lucro':'Prejuízo')+'<br><b class="'+(lu>=0?'pos':'neg')+'">'+money(lu)+'</b></span>':'<span class="tag">em aberto</span>';
@@ -501,10 +514,10 @@ function render(){
   ids.forEach(function(g){var L=G[g],c=custo(L);tot+=c.total;var hB=h,hcB=hc;
     var fech=L.every(function(l){return l.sv!=null}),cs=null,lu=0;
     if(fech){cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}}));lu=c.total+cs.total;luc+=lu;enc++;if(lu>0)ac++}
-    hc+=cardOrdem(g,L,c,fech,lu,rmBtn(g));
+    hc+=cardOrdem(g,L,c,fech,lu);
     L.forEach(function(l,i){var il=inv(l.lado);
       h+='<tr class="'+(i===0?'sep ':'')+(g===lastG?'novo':'')+'">';
-      if(i===0)h+='<td class="g" rowspan="'+L.length+'">Ordem '+g+'<br><span class="tag">'+new Date(L[0].t).toLocaleDateString('pt-BR')+'</span>'+rmBtn(g)+'</td>';
+      if(i===0)h+='<td class="g og" data-og="'+g+'" title="Abrir opções da ordem" rowspan="'+L.length+'"><span class="ogn">Ordem '+g+'</span><br><span class="tag">'+new Date(L[0].t).toLocaleDateString('pt-BR')+'</span></td>';
       if(i===0)h+='<td class="n g" rowspan="'+L.length+'">'+(L[0].spot==null?'—':f2(L[0].spot))+'<br><span class="tag">'+raiz(L[0].ativo)+'</span></td>';
       if(i===0)h+='<td class="g" rowspan="'+L.length+'">'+trava(L)+'</td>';
       h+='<td>'+l.ativo+'</td><td>'+venc(l.ativo)+'</td><td class="n">'+(l.strike==null?'—':f2(l.strike))+'</td><td class="'+l.lado+'">'+(l.lado==='C'?'Comprar':'Vender')+'</td><td class="n">'+l.qtd+'</td><td class="n">'+f2(l.valor)+'</td><td class="n">'+money(l.qtd*l.valor)+'</td>';
@@ -1263,6 +1276,12 @@ $('mNova').onclick=function(e){if(e.target===this)nFecha()};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mNova').hidden)nFecha()});
 $('nL').oninput=$('nL').onchange=function(e){nErr('');var i=e.target;if(i.classList.contains('a')&&e.type==='change'){var M=nAtivos(),l=M[i.value.trim().toUpperCase()],k=i.closest('.lg').querySelector('.k');if(l&&l.strike!=null&&!k.value)k.value=ptn(l.strike)}nResumo()};
 $('nTipo').onchange=function(){nTipo(this.value)};
+$('oX').onclick=oFecha;$('mOrd').onclick=function(e){if(e.target===this)oFecha()};
+$('oDel').onclick=function(){$('oAcoes').hidden=true;$('oConf').hidden=false;$('oVolta').focus()};
+$('oVolta').onclick=function(){$('oConf').hidden=true;$('oAcoes').hidden=false};
+$('oRm').onclick=oRemove;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mOrd').hidden)oFecha()});
+$('oSai').onclick=function(){var g=OSEL;oFecha();nAbre();nTipo('sai',g)};
 $('nOrd').onchange=nSaiMonta;
 $('nSL').oninput=$('nSL').onchange=function(){nErr('');nResumo()};
 $('nR').onclick=function(e){var b=e.target.closest('#nVai');if(b)nTipo('sai',+b.dataset.g)};
