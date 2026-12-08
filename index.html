@@ -354,10 +354,17 @@ details.inf summary{cursor:pointer;font-weight:600}details.inf p{margin:8px 0 0;
    <div class="mr"><label style="flex:1;min-width:240px">Juntar com<select id="oPMs"></select></label></div>
    <div class="rs" id="oPMr"></div>
    <div class="mb"><button class="sec" id="oPMv" type="button">Voltar</button><button id="oPMok" type="button">Juntar ordens</button></div></div>
+  <div id="oGr" hidden><p class="sub" style="margin:0 0 8px">Junta as pernas de outra ordem nesta, sem mudar quantidade nem preço (como agrupar no Profit). Fica a data da ordem mais antiga.</p>
+   <div class="mr"><label style="flex:1;min-width:240px">Agrupar com<select id="oGrs"></select></label></div>
+   <div class="rs" id="oGrr"></div>
+   <div class="mb"><button class="sec" id="oGrv" type="button">Voltar</button><button id="oGrok" type="button">Agrupar</button></div></div>
+  <div id="oDg" hidden><p class="sub" style="margin:0 0 8px">Marque as pernas que vão para uma ordem separada (mesma data e preços). Útil para sair de uma ponta só.</p>
+   <ul class="odl" id="oDgl"></ul>
+   <div class="mb"><button class="sec" id="oDgv" type="button">Voltar</button><button id="oDgok" type="button">Desagrupar</button></div></div>
   <div id="oConf" hidden><p class="er">Remover esta ordem e todas as pernas dela? Isso não pode ser desfeito.</p>
    <div class="mb"><button class="sec" id="oVolta" type="button">Voltar</button><button class="dang" id="oRm" type="button">Sim, remover</button></div></div>
   <p class="er" id="oErr"></p>
-  <div class="mb" id="oAcoes"><button class="sec" id="oX" type="button">Fechar</button><button class="sec" id="oDel" type="button" style="color:var(--loss);border-color:var(--loss)">Remover ordem</button><button class="sec" id="oPMb" type="button">Preço médio</button><button class="sec" id="oAum" type="button">Aumentar posição</button><button id="oSai" type="button">Lançar saída</button></div>
+  <div class="mb" id="oAcoes"><button class="sec" id="oX" type="button">Fechar</button><button class="sec" id="oDel" type="button" style="color:var(--loss);border-color:var(--loss)">Remover ordem</button><button class="sec" id="oGrb" type="button">Agrupar</button><button class="sec" id="oDgb" type="button">Desagrupar</button><button class="sec" id="oPMb" type="button">Preço médio</button><button class="sec" id="oAum" type="button">Aumentar posição</button><button id="oSai" type="button">Lançar saída</button></div>
  </div>
 </div>
 <div class="ov" id="mNova" hidden role="dialog" aria-modal="true" aria-labelledby="mNt">
@@ -390,7 +397,7 @@ function venc(a){var m=/^[A-Z]{4}([A-X])\d/.exec(a);if(!m)return '<span class="t
 function raiz(a){return /^[A-Z]{4}/.test(a)?a.slice(0,4):''}
 function enviar(g,a,lado,q,p,st,sp){orders.push({id:++seq,g:g,t:Date.now(),ativo:a,lado:lado,qtd:q,valor:p,strike:st==null?null:st,spot:sp==null?null:sp,sv:null})}
 function custo(legs){
-  var net=0,q=0;legs.forEach(function(l){net+=(l.lado==='V'?1:-1)*l.qtd*l.valor;q=q||l.qtd});
+  var net=0,q=qBase(legs);legs.forEach(function(l){net+=(l.lado==='V'?1:-1)*l.qtd*l.valor});
   return {total:net,unit:net/q}}
 function inv(l){return l==='C'?'V':'C'}
 function hint(c){return '<span class="tag">'+(c.unit>=0?'recompra abaixo de '+f2(c.unit):'saída acima de '+f2(-c.unit))+'</span>'}
@@ -398,8 +405,22 @@ function ccs(c){return c.unit<=0?'<b>'+f2(-c.unit)+'</b><br><span class="tag">re
 function cc(c){return '<b class="'+(c.unit>=0?'pos':'neg')+'">'+f2(c.unit)+'</b><br><span class="tag">'+(c.unit>=0?'crédito':'débito')+' · '+money(c.total)+'</span>'}
 function lh(lu,q){return '<b class="'+(lu>=0?'pos':'neg')+'">'+money(lu)+'</b><br><span class="tag">'+(lu>=0?'lucro':'prejuízo')+' · '+f2(lu/q)+' por opção</span>'}
 function tkInfo(a){var m=/^([A-Z]{4})([A-X])\d/.exec(a);if(!m)return null;var i=m[2].charCodeAt(0)-65;return {r:m[1],put:i>=12,mes:i%12}}
+function qBase(L){var q=0;(L||[]).forEach(function(l){if(l.qtd>0&&(!q||l.qtd<q))q=l.qtd});return q||1}
+function borboleta(L){
+  var M={};L.forEach(function(l){var k=l.ativo;if(!M[k])M[k]={ativo:l.ativo,strike:l.strike,q:0};M[k].q+=(l.lado==='C'?1:-1)*l.qtd;if(l.strike!=null)M[k].strike=l.strike});
+  var P=Object.keys(M).map(function(k){return M[k]}).filter(function(x){return x.q!==0});if(P.length!==3)return null;
+  var t=P.map(function(x){return tkInfo(x.ativo)});if(t.some(function(x){return !x})||t.some(function(x){return x.r!==t[0].r||x.put!==t[0].put||x.mes!==t[0].mes}))return null;
+  if(P.some(function(x){return x.strike==null}))return {sem:true};
+  P.sort(function(a,b){return a.strike-b.strike});var a=P[0],m=P[1],c=P[2];
+  if(!(a.strike<m.strike&&m.strike<c.strike)||a.q!==c.q||m.q!==-2*a.q)return null;
+  var put=t[0].put,qb=Math.abs(a.q),pay=function(S){return P.reduce(function(s,x){return s+x.q*(put?Math.max(0,x.strike-S):Math.max(0,S-x.strike))},0)/qb};
+  var un=custo(L).unit;
+  return {put:put,comprada:a.q>0,k1:a.strike,k2:m.strike,k3:c.strike,igual:Math.abs((m.strike-a.strike)-(c.strike-m.strike))<1e-9,
+    max:Math.max(pay(a.strike),pay(m.strike),pay(c.strike))+un,min:Math.min(pay(a.strike),pay(m.strike),pay(c.strike),pay(0),pay(c.strike*10))+un}}
 function trava(L){
   if(L.length===1)return '<span class="tag">a seco</span>';
+  if(L.length>=3){var bb=borboleta(L);if(bb&&bb.sem)return '<b>Borboleta</b><br><span class="tag">sem strike</span>';
+    if(bb)return '<b>'+(bb.comprada?'Borboleta':'Borboleta vendida')+' com '+(bb.put?'put':'call')+'</b>'+(bb.igual?'':'<br><span class="tag">asas desiguais</span>')+'<br><span class="tag">'+f2(bb.k1)+' / '+f2(bb.k2)+' / '+f2(bb.k3)+'</span><br><span class="tag">ganho máx. '+f2(bb.max)+(bb.comprada?' em '+f2(bb.k2):'')+' · perda máx. '+f2(-bb.min)+'</span>'}
   var x=L[0]&&tkInfo(L[0].ativo),y=L[1]&&tkInfo(L[1].ativo),b=L.filter(function(l){return l.lado==='C'})[0],s=L.filter(function(l){return l.lado==='V'})[0];
   if(L.length!==2||!x||!y||x.r!==y.r||x.put!==y.put||x.mes!==y.mes||!b||!s)return '<span class="tag">outra estrutura</span>';
   if(b.strike==null||s.strike==null||b.strike===s.strike)return '<span class="tag">sem strike</span>';
@@ -420,9 +441,34 @@ function oAbre(g){var d=DOCS['o'+g];if(!d)return;var ab=d.legs.some(function(l){
   $('oT').textContent='Ordem '+g;
   $('oInfo').innerHTML='<span class="tag">'+nDataBR(d.t)+'</span> <span class="tag">'+(ab?'em aberto':'encerrada')+'</span>';
   $('oL').innerHTML=d.legs.map(function(l){return '<li><b class="'+(l.lado==='C'?'bc':'bv')+'">'+(l.lado==='C'?'Comprar':'Vender')+'</b><b>'+esc(l.ativo)+'</b><span>'+l.qtd.toLocaleString('pt-BR')+' × '+f2(l.valor)+'</span>'+(l.strike!=null?'<span class="tag">strike '+f2(l.strike)+'</span>':'')+(l.sv!=null?'<span class="tag">saída '+f2(l.sv)+(l.ds?' em '+l.ds.split('-').reverse().join('/'):'')+'</span>':'')+'</li>'}).join('');
-  $('oSai').hidden=!ab;$('oPMb').hidden=!pmAberta(d);$('oAum').hidden=!pmAberta(d);$('oAcoes').hidden=false;$('oConf').hidden=true;$('oPM').hidden=true;$('oErr').textContent='';$('oRm').disabled=false;
+  $('oSai').hidden=!ab;$('oPMb').hidden=!pmAberta(d);$('oAum').hidden=!pmAberta(d);$('oDgb').hidden=d.legs.length<2;$('oGrb').hidden=Object.keys(DOCS).length<2;$('oAcoes').hidden=false;$('oConf').hidden=true;$('oPM').hidden=true;$('oGr').hidden=true;$('oDg').hidden=true;$('oErr').textContent='';$('oRm').disabled=false;
   $('mOrd').hidden=false;$('oX').focus()}
 var OSEL=null;
+function oPainel(id){['oPM','oGr','oDg','oConf'].forEach(function(x){$(x).hidden=x!==id});$('oAcoes').hidden=true;$('oErr').textContent=''}
+function oVolta(){['oPM','oGr','oDg','oConf'].forEach(function(x){$(x).hidden=true});$('oAcoes').hidden=false;$('oErr').textContent=''}
+function oLeg(l){return '<b class="'+(l.lado==='C'?'bc':'bv')+'">'+(l.lado==='C'?'Comprar':'Vender')+'</b><b>'+esc(l.ativo)+'</b><span>'+l.qtd.toLocaleString('pt-BR')+' × '+f2(l.valor)+'</span>'+(l.sv!=null?'<span class="tag">saída '+f2(l.sv)+'</span>':'')}
+function grAbre(){var d=DOCS['o'+OSEL],r=raiz(d.legs[0].ativo);
+  var C=Object.keys(DOCS).map(function(k){return DOCS[k]}).filter(function(o){return o.g!==OSEL&&o.legs.length}).sort(function(a,b){var ra=raiz(a.legs[0].ativo)===r?0:1,rb=raiz(b.legs[0].ativo)===r?0:1;return ra-rb||b.t-a.t||b.g-a.g});
+  $('oGrs').innerHTML=C.map(function(o){return '<option value="'+o.g+'">'+esc('Ordem '+o.g+' · '+nDataBR(o.t)+' · '+o.legs.map(function(l){return (l.lado==='C'?'C ':'V ')+l.ativo+' '+l.qtd}).join(' / '))+'</option>'}).join('');oPainel('oGr');grMostra()}
+function grPlano(){var a=DOCS['o'+OSEL],b=DOCS['o'+$('oGrs').value];if(!a||!b)return null;var P=(a.t<b.t||(a.t===b.t&&a.g<b.g))?a:b;return {P:P,S:P===a?b:a}}
+function grMostra(){var x=grPlano();$('oGrok').disabled=!x;if(!x){$('oGrr').innerHTML='';return}var L=x.P.legs.concat(x.S.legs);
+  $('oGrr').innerHTML='<ul class="odl">'+L.map(function(l){return '<li>'+oLeg(l)+'</li>'}).join('')+'</ul>Fica a <b>Ordem '+x.P.g+'</b> ('+nDataBR(x.P.t)+') com '+L.length+' pernas. '+trava(L).replace(/<br>/g,' ')}
+function grJunta(){var x=grPlano();if(!x)return;$('oGrok').disabled=true;var base=x.P.legs.length,feitas=[],p=Promise.resolve();
+  x.S.legs.forEach(function(l,i){p=p.then(function(){return sb.from(T('pernas')).update({ordem_id:x.P.g,pos:base+i}).eq('id',l.pid).select('id')}).then(function(r){if(r.error)throw new Error(r.error.message);if(!r.data||!r.data.length)throw new Error('sem permissão para mover '+l.ativo);feitas.push(l)})});
+  p.then(function(){return sb.from(T('ordens')).delete().eq('id',x.S.g)}).then(function(r){if(r.error)throw new Error(r.error.message);oFecha();STAT='Ordem '+x.S.g+' agrupada na Ordem '+x.P.g;carregar()}).catch(function(e){var u=Promise.resolve();
+    feitas.forEach(function(l,i){u=u.then(function(){return sb.from(T('pernas')).update({ordem_id:x.S.g,pos:i}).eq('id',l.pid)})});
+    u.then(function(){$('oErr').textContent='Não consegui agrupar: '+e.message+'. Nada foi mantido.';$('oGrok').disabled=false;carregar()})})}
+function dgAbre(){var d=DOCS['o'+OSEL];$('oDgl').innerHTML=d.legs.map(function(l){return '<li><label style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;cursor:pointer"><input type="checkbox" class="dgc" data-pid="'+l.pid+'" style="width:auto">'+oLeg(l)+'</label></li>'}).join('');oPainel('oDg');dgChk()}
+function dgSel(){return [].slice.call(document.querySelectorAll('#oDgl .dgc:checked')).map(function(x){return +x.dataset.pid})}
+function dgChk(){var n=dgSel().length,t=DOCS['o'+OSEL].legs.length;$('oDgok').disabled=!(n>0&&n<t)}
+function dgSepara(){var d=DOCS['o'+OSEL],ids=dgSel();if(!(ids.length>0&&ids.length<d.legs.length))return;$('oDgok').disabled=true;var nova=null,feitas=[];
+  sb.from(T('ordens')).insert({data_pregao:new Date(d.t).toISOString().slice(0,10),nota:null}).select('id').single().then(function(o){if(o.error)throw new Error(o.error.message);nova=o.data.id;
+    var p=Promise.resolve();ids.forEach(function(pid,i){p=p.then(function(){return sb.from(T('pernas')).update({ordem_id:nova,pos:i}).eq('id',pid).select('id')}).then(function(r){if(r.error)throw new Error(r.error.message);if(!r.data||!r.data.length)throw new Error('sem permissão para mover a perna');feitas.push(pid)})});return p})
+  .then(function(){var k=0,p=Promise.resolve();d.legs.forEach(function(l){if(ids.indexOf(l.pid)<0){var pos=k++;p=p.then(function(){return sb.from(T('pernas')).update({pos:pos}).eq('id',l.pid)})}});return p})
+  .then(function(){oFecha();STAT='Ordem '+d.g+' desagrupada: '+ids.length+' perna(s) foram para a Ordem '+nova;carregar()}).catch(function(e){var u=Promise.resolve();
+    feitas.forEach(function(pid){u=u.then(function(){return sb.from(T('pernas')).update({ordem_id:d.g}).eq('id',pid)})});
+    if(nova!=null)u=u.then(function(){return sb.from(T('ordens')).delete().eq('id',nova)});
+    u.then(function(){$('oErr').textContent='Não consegui desagrupar: '+e.message+'. Nada foi mantido.';$('oDgok').disabled=false;carregar()})})}
 function pmAberta(d){return d&&d.legs.length&&d.legs.every(function(l){return l.sv==null&&l.pid})}
 function pmChave(d){return d.legs.map(function(l){return l.ativo+'|'+l.lado}).sort().join(',')}
 function pmCompat(g){var d=DOCS['o'+g],k=pmChave(d);return Object.keys(DOCS).map(function(x){return DOCS[x]}).filter(function(o){return o.g!==g&&pmAberta(o)&&pmChave(o)===k}).sort(function(a,b){return a.t-b.t||a.g-b.g})}
@@ -552,7 +598,7 @@ function render(){
       else h+='<td class="n"><span class="tag">—</span></td><td class="n">—</td>';
       if(i===0){h+='<td class="n g" rowspan="'+L.length+'">'+(fech?ccs(cs):hint(c))+'</td>';
         h+='<td class="n g" rowspan="'+L.length+'">'+(fech?'<b class="'+(cs.total>=0?'pos':'neg')+'">'+money(cs.total)+'</b><br><span class="tag">desmontagem</span>':'<span class="tag">—</span>')+'</td>';
-        h+='<td class="n g sb" rowspan="'+L.length+'">'+(fech?lh(lu,L[0].qtd):'<span class="tag">em aberto</span>')+'</td>'}
+        h+='<td class="n g sb" rowspan="'+L.length+'">'+(fech?lh(lu,qBase(L)):'<span class="tag">em aberto</span>')+'</td>'}
       h+='</tr>'});
     if((FILT==='abertas'&&fech)||(FILT==='fechadas'&&!fech)){h=hB;hc=hcB}});
   var vz=ids.length||FA?'Nenhuma ordem neste filtro.':'Nenhuma ordem no banco de dados ainda.';
@@ -1274,7 +1320,7 @@ function nResumo(){
     nSetR('<ul class="odl">'+y.legs.map(function(l){return '<li><b>'+esc(l.ativo)+'</b><span>'+l.q0.toLocaleString('pt-BR')+' × '+f2(l.p0)+' + '+l.q1.toLocaleString('pt-BR')+' × '+f2(l.p1)+' → <b>'+l.qtd.toLocaleString('pt-BR')+' × '+String(Math.round(l.valor*10000)/10000).replace('.',',')+'</b></span></li>'}).join('')+'</ul><b>Antes:</b> '+cc(c0)+'<br><b>Depois (preço médio):</b> '+cc(c1));return}
   if($('nTipo').value==='sai'){var x=lerSaidas();if(x.err){$('nR').innerHTML='';return}
     var L=x.d.legs.map(function(l){var m=x.s.filter(function(y){return y.pid===l.pid})[0];return {lado:l.lado,qtd:l.qtd,valor:l.valor,sv:m?m.sv:l.sv}}),c=custo(L),h='<b>Entrada da ordem '+x.d.g+':</b> '+cc(c);
-    if(L.every(function(l){return l.sv!=null})){var cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}}));h+='<br><b>Encerrada:</b> '+lh(c.total+cs.total,L[0].qtd)}
+    if(L.every(function(l){return l.sv!=null})){var cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}}));h+='<br><b>Encerrada:</b> '+lh(c.total+cs.total,qBase(L))}
     else h+='<br><span class="tag">ordem continua aberta nas pernas sem saída</span>';
     $('nR').innerHTML=h;return}
   var r=lerLegs();
@@ -1284,7 +1330,7 @@ function nResumo(){
   var L=r.legs,c=custo(L),h='<b>Entrada:</b> '+cc(c);
   if(L.every(function(l){return l.sv!==null})){
     var cs=custo(L.map(function(l){return {lado:inv(l.lado),qtd:l.qtd,valor:l.sv}})),lu=c.total+cs.total;
-    h+='<br><b>Encerrada:</b> '+lh(lu,L[0].qtd)}
+    h+='<br><b>Encerrada:</b> '+lh(lu,qBase(L))}
   nSetR(h+aviso)}
 function nSetR(h){if($('nR').innerHTML!==h)$('nR').innerHTML=h}
 function nAbre(){
@@ -1321,6 +1367,8 @@ $('oX').onclick=oFecha;$('mOrd').onclick=function(e){if(e.target===this)oFecha()
 $('oDel').onclick=function(){$('oAcoes').hidden=true;$('oConf').hidden=false;$('oVolta').focus()};
 $('oVolta').onclick=function(){$('oConf').hidden=true;$('oAcoes').hidden=false};
 $('oRm').onclick=oRemove;
+$('oGrb').onclick=grAbre;$('oGrs').onchange=grMostra;$('oGrok').onclick=grJunta;$('oGrv').onclick=oVolta;
+$('oDgb').onclick=dgAbre;$('oDgl').onchange=dgChk;$('oDgok').onclick=dgSepara;$('oDgv').onclick=oVolta;
 $('oPMb').onclick=pmAbre;$('oAum').onclick=function(){var g=OSEL;oFecha();nAbre();nTipo('pm',g)};$('oPMs').onchange=pmMostra;$('oPMok').onclick=pmJunta;
 $('oPMv').onclick=function(){$('oPM').hidden=true;$('oAcoes').hidden=false};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('mOrd').hidden)oFecha()});
