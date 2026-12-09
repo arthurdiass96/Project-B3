@@ -727,12 +727,23 @@ function jaLancadas(d){var L=[];if(!d)return L;Object.keys(DOCS).forEach(functio
 function marcaJa(d){var J=jaLancadas(d),usa={};IMP.ja={};
   IMP.rows.forEach(function(r){var q=num(r.qtd),p=num(r.preco),m=J.filter(function(x){return !usa[x.k]&&x.ativo===r.ativo&&x.lado===r.lado&&x.qtd===q&&Math.abs(x.preco-p)<0.011})[0];
     if(m){usa[m.k]=1;r.ja=m;IMP.ja[r.ativo+'|'+r.lado+'|'+q]=m;r.tipo='J';r.grupo=''}else{r.ja=null;if(r.tipo==='J')r.tipo='N'}})}
+function juntaBorboletas(){
+  var S={};IMP.rows.forEach(function(r){if(r.tipo!=='N'||!r.grupo)return;var t=tkInfo(r.ativo);if(!t)return;var k=t.r+(t.put?'P':'C')+t.mes;(S[k]=S[k]||[]).push(r)});
+  Object.keys(S).forEach(function(k){var L=S[k],us=[];
+    L.forEach(function(m){if(us.indexOf(m)>=0)return;var qm=num(m.qtd);if(!(qm>0)||qm%2)return;
+      var W=L.filter(function(a){return a!==m&&us.indexOf(a)<0&&a.lado!==m.lado&&num(a.qtd)*2===qm});
+      for(var i=0;i<W.length;i++)for(var j=i+1;j<W.length;j++){var a=W[i],c=W[j];if(a.ativo===c.ativo)continue;
+        var sa=num(a.strike),sm=num(m.strike),sc=num(c.strike);
+        if(sa>0&&sm>0&&sc>0&&!((sa<sm&&sm<sc)||(sc<sm&&sm<sa)))continue;
+        var g=Math.min(+a.grupo,+m.grupo,+c.grupo);a.grupo=m.grupo=c.grupo=g;us.push(a,m,c);return}})});
+  var mp={},n=0;IMP.rows.forEach(function(r){if(r.tipo==='N'&&r.grupo){if(!(r.grupo in mp))mp[r.grupo]=++n;r.grupo=mp[r.grupo]}})}
 function montaImp(P){
   IMP.opens=abertas();IMP.rows=[];
   var ag=agrupaLinhas(P.linhas),gmap={},gn=0;
   ag.forEach(function(g){IMP.rows.push({ativo:g.ativo,lado:g.lado,qtd:String(g.qtd),preco:ptn(g.preco),strike:ptn(g.strike),tipo:'N',grupo:0,k:chaveGrupo(g.ativo,g.qtd)})});
   IMP.rows.forEach(function(r,i){r.tipo=autoTipo(r,i)});marcaJa(P.data||'');
   IMP.rows.forEach(function(r){if(r.tipo==='N'){if(!(r.k in gmap))gmap[r.k]=++gn;r.grupo=gmap[r.k]}else r.grupo=''});
+  juntaBorboletas();
   $('iN').value=P.nota||'';$('iD').value=P.data||'';IMP.P=P;
   $('iCu').value=ptn(P.custos);$('iIr').value=ptn(P.irrf);$('iIrd').value=ptn(P.irrfDt);$('iVo').value=ptn(P.total);iCheca();
   var av='';
