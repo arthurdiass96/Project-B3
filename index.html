@@ -1294,7 +1294,7 @@ function addLeg(){var d=document.createElement('div');d.className='lg';d.innerHT
 function nErr(m){$('nE').textContent=m||''}
 function nFecha(){$('mNova').hidden=true}
 function lerLegs(){
-  var rows=[].slice.call($('nL').children),legs=[],err='';
+  var rows=[].slice.call($('nL').children).filter(function(r){return [].slice.call(r.querySelectorAll('input')).some(function(i){return i.value.trim()!==''})}),legs=[],err='';
   if(!rows.length)return {legs:[],err:'Adicione pelo menos uma perna.'};
   rows.forEach(function(r,i){
     var g=function(c){return r.querySelector('.'+c).value},n=i+1;
